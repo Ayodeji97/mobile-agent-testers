@@ -14,6 +14,7 @@
 #   one Claude Code writes for coding work: the brief holds the mission
 export FORCE_PROMPT_CACHING_5M="${FORCE_PROMPT_CACHING_5M:-1}"
 AGENT_TOOLS="${AGENT_TOOLS:-Bash,Read,Write,Edit}"
+# shellcheck disable=SC2034  # read by the scripts that source this file, not used here
 AGENT_SYSTEM_PROMPT=$(cat "$(dirname "${BASH_SOURCE[0]}")/../SYSTEM_PROMPT.md") \
   || { echo "SYSTEM_PROMPT.md is missing next to scripts/" >&2; return 1; }
 
