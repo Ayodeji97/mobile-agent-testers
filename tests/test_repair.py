@@ -4,6 +4,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -174,6 +175,50 @@ class Helpers(unittest.TestCase):
         escaped = repair.read_rule(Path("../outside/screen.png"))
         self.assertTrue(escaped.startswith("Read(//") and escaped.endswith("/outside/screen.png)"), escaped)
         self.assertNotIn("..", escaped)
+
+    def test_ask_agent_handles_non_json_output_ending_in_digit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            proposal, cost = repair.ask_agent("prompt", {}, lambda *a: (1, "claude failed exit 1"), folder)
+            self.assertIsNone(proposal)
+            self.assertEqual(cost, {"error": "the agent printed no result (exit 1)"})
+
+    def test_ask_agent_parses_claude_event_list(self):
+        events = [
+            {"type": "system", "subtype": "init"},
+            {"type": "result", "result": GOOD, "total_cost_usd": 0.0456, "num_turns": 3, "duration_ms": 1200,
+             "usage": {"input_tokens": 11, "output_tokens": 22}, "modelUsage": {"claude-sonnet-5-5": {}}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            proposal, cost = repair.ask_agent("prompt", {}, lambda *a: (0, json.dumps(events)), folder)
+            self.assertEqual(proposal, json.loads(GOOD))
+            self.assertEqual(cost["price_usd"], 0.0456)
+            self.assertEqual(cost["turns"], 3)
+            self.assertEqual(cost["tokens_out"], 22)
+
+    def test_repair_trace_guards_against_dot_and_dotdot_trace_ids(self):
+        for bad_id in ("..", "."):
+            with self.subTest(bad_id=bad_id), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                trace = dict(base.TRACE, id=bad_id)
+                trace_path = root / "first.trace.json"
+                trace_path.write_text(json.dumps(trace), encoding="utf-8")
+                out = root / "out"
+
+                def fake_run(args, cwd, env, timeout):
+                    if args[0] == "claude":
+                        return 0, json.dumps({"result": ""})
+                    return 0, ""
+
+                repair.repair_trace(
+                    trace_path, root, {}, {}, out, 1, fake_run,
+                    lambda p: ("fail", [{"type": "target_not_found", "stepId": "s3"}]),
+                    lambda: None,
+                )
+                self.assertFalse((out / "attempt-1").exists())
+                self.assertFalse((out / "repairs" / "attempt-1").exists())
+                self.assertTrue((out / "repairs" / "first.trace" / "attempt-1").is_dir())
 
 
 if __name__ == "__main__":
