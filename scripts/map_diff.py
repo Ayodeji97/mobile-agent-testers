@@ -34,7 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "android"))
 from dashboard import similarity  # noqa: E402
-from map_stats import read, sig  # noqa: E402
+from map_stats import read, screen_xml, sig  # noqa: E402
 
 SAME = 0.6
 
@@ -42,12 +42,16 @@ SAME = 0.6
 def robot_screens(results):
     """Each screen of a robot map: name, path, signature (from the first saved tree that gives one)."""
     results = Path(results)
-    found = (read(results / "findings.json") or {}).get("screens_found", [])
+    findings = read(results / "findings.json")
+    found = findings.get("screens_found") if isinstance(findings, dict) else None
     screens = []
-    for f in found:
+    for f in found if isinstance(found, list) else []:
+        if not isinstance(f, dict):
+            continue
         signature = set()
-        for where in f.get("screens", []):
-            signature = sig(results / f"{where}.xml")
+        where_list = f.get("screens")
+        for where in where_list if isinstance(where_list, list) else []:
+            signature = sig(screen_xml(results, where))
             if signature:
                 break
         screens.append({"name": f.get("name"), "path": f.get("path"), "signature": sorted(signature)})
