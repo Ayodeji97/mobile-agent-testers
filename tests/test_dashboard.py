@@ -139,6 +139,29 @@ class Export(unittest.TestCase):
         with self.assertRaises(SystemExit):
             dashboard.main(["runs/x", "--export", "site"])
 
+    def test_export_skips_symlinked_screens_and_metadata(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out, True)
+        root = dashboard_demo.write(out / "run")
+        outside = out / "outside-secret.txt"
+        outside.write_text("OUTSIDE-SECRET", encoding="utf-8")
+        anna = root / "android-anna" / "results" / "anna"
+        params = anna / "trace.params.json"
+        params.write_text('{"TEXT_1": "S3cret-pass"}', encoding="utf-8")
+        (anna / "99.svg").symlink_to(params)
+        (anna / "98.png").symlink_to(outside)
+        findings = anna / "findings.json"
+        if findings.exists():
+            findings.unlink()
+        findings.symlink_to(params)
+        dashboard.export(root, out / "site")
+        exported_run = (out / "site" / "api" / "run").read_text(encoding="utf-8")
+        self.assertNotIn("S3cret-pass", exported_run)
+        self.assertNotIn("OUTSIDE-SECRET", exported_run)
+        copied = [p.name for p in (out / "site" / "screens").rglob("*")]
+        self.assertNotIn("99.svg", copied)
+        self.assertNotIn("98.png", copied)
+
 
 class Server(unittest.TestCase):
     def setUp(self):
@@ -252,6 +275,51 @@ class Server(unittest.TestCase):
         self.assertEqual(self.post(f"/api/trace?persona={key}", {"schema": "ecr.trace/0", "steps": []})[0], 422)
         self.assertEqual(self.post(f"/api/compile?persona={key}", json.loads(before))[0], 404)
         self.assertEqual((self.anna / "trace.json").read_text(), before)
+
+    def test_symlinks_are_never_served_loaded_or_followed_on_save(self):
+        key = "android-anna/results/anna"
+        outside_dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside_dir, True)
+        outside = outside_dir / "secret.png"
+        outside.write_bytes(b"OUTSIDE-SECRET")
+        outside_sal = outside_dir / "saliency.json"
+        outside_sal.write_text('{"points": [[0.5, 0.5, 1.0]]}', encoding="utf-8")
+        params = self.anna / "trace.params.json"
+        (self.anna / "99.svg").symlink_to(params)
+        (self.anna / "98.png").symlink_to(outside)
+        (self.anna / "01.saliency.json").symlink_to(outside_sal)
+        findings = self.anna / "findings.json"
+        if findings.exists():
+            findings.unlink()
+        findings.symlink_to(params)
+        (self.anna / "trace.notes.json").symlink_to(params)
+        linked_dir = self.root / "android-linked" / "results" / "linked"
+        linked_dir.mkdir(parents=True)
+        (linked_dir / "trace.json").symlink_to(self.anna / "trace.json")
+
+        self.assertEqual(self.get(f"/api/screen?persona={key}&name=99.svg")[0], 404)
+        self.assertEqual(self.get(f"/api/screen?persona={key}&name=98.png")[0], 404)
+        self.assertIsNone(self.app.folder("android-linked/results/linked"))
+        code, body = self.get("/api/run")
+        self.assertEqual(code, 200)
+        self.assertNotIn(b"S3cret-pass", body)
+        self.assertNotIn(b"OUTSIDE-SECRET", body)
+        run = json.loads(body)
+        self.assertNotIn("android-linked/results/linked", [p["key"] for p in run["personas"]])
+        anna_data = next(p for p in run["personas"] if p["key"] == key)
+        self.assertNotIn("99", anna_data["screens"])
+        self.assertNotIn("98", anna_data["screens"])
+        self.assertNotIn("saliency", anna_data["screens"]["01"])
+        self.assertIsNone(anna_data["findings"])
+
+        victim = outside_dir / "victim.json"
+        (self.anna / "trace.explored.json").symlink_to(victim)
+        edited = json.loads((self.anna / "trace.json").read_text(encoding="utf-8"))
+        edited["steps"][2].setdefault("checkpoints", []).append(
+            {"id": "s3-sym", "check": {"kind": "visible", "target": {"text": "Save"}}, "observed": "held"})
+        code, _ = self.post(f"/api/trace?persona={key}", edited)
+        self.assertEqual(code, 200)
+        self.assertFalse(victim.exists())
 
 
 if __name__ == "__main__":
