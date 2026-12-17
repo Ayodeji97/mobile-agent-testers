@@ -105,7 +105,6 @@ def replay_trace(trace_path, ecr, env, out, times, closed_group, run):
                  freshState=first.get("kind") == "launchApp" and first.get("clearState") is True)
     values = typed_texts(trace_path, trace_id, env)
     tools = ecr_replay.tool_env(env, values, out / "replays-debug" / trace_path.stem)
-    tools.pop("REPLAY_PARAMS", None)
     printed = []
 
     def ecr_command(command, *more, limit=120, group=None):
@@ -119,7 +118,7 @@ def replay_trace(trace_path, ecr, env, out, times, closed_group, run):
     if ecr_command("validate") != 0:
         return dict(entry, status="invalid"), "\n".join(printed)
     app_id = str(first.get("appId", ""))
-    phone = {name: value for name, value in env.items() if not ecr_replay.SECRET.search(name) and name != "REPLAY_PARAMS"}   # for adb
+    phone = {name: value for name, value in env.items() if not ecr_replay.SECRET.search(name)}   # for adb
     replays = []
     # One replay at a time, so that what the phone did can be read after each one (device_state.py)
     for internet, group in [("open", None)] * (times - 1 if closed_group else times) + ([("cut", closed_group)] if closed_group else []):
@@ -207,8 +206,7 @@ def repair_one(trace_path, ecr, env, out, attempts, run):
     app_id = str(steps[0].get("action", {}).get("appId", "")) if steps else ""
     values = typed_texts(trace_path, str(trace["id"]), env)
     tools = ecr_replay.tool_env(env, values, out / "replays-debug" / f"{trace_path.stem}-repair")
-    tools.pop("REPLAY_PARAMS", None)
-    phone = {name: value for name, value in env.items() if not ecr_replay.SECRET.search(name) and name != "REPLAY_PARAMS"}
+    phone = {name: value for name, value in env.items() if not ecr_replay.SECRET.search(name)}
     agent = {name: value for name, value in env.items() if name != "REPLAY_PARAMS"}   # the agent sees no typed text
 
     def fresh_start():

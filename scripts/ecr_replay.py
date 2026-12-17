@@ -30,7 +30,7 @@ import device_state  # noqa: E402
 ADAPTER = "packages/adapter-maestro/src/index.ts"
 CLI = "packages/cli/src/main.ts"
 # Names of environment variables the tools do not get: model keys and every other secret of the run
-SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSPHRASE|PASSWORD|^ANTHROPIC_|^CLAUDE_|^LLM_", re.I)
+SECRET = re.compile(r"KEY|TOKEN|SECRET|PASSPHRASE|PASSWORD|WEBHOOK|^ANTHROPIC_|^CLAUDE_|^LLM_|^REPLAY_PARAMS$", re.I)
 HEAD = re.compile(r"^(pass|bug|fixed|FAIL)\s+\S+ \(\S+, (\d+) ms\)")
 DIVERGENCE = re.compile(r"^\s{6}([a-z_]+)(?:  step ([^\s:]+))?(?:  oracle ([^\s:]+))?(?::|$)")
 STATUS = {"pass": "pass", "bug": "known_bug", "fixed": "fixed", "FAIL": "fail"}
@@ -142,7 +142,7 @@ def replay(results, ecr, env, timeout=1200, run=run_tool):
     if code != 0:
         return {"status": "not_compiled"}, steps, "\n".join(printed)
     app_id = str((steps[0].get("action") or {}).get("appId", "")) if steps else ""
-    phone = {name: value for name, value in env.items() if not SECRET.search(name) and name != "REPLAY_PARAMS"}   # for adb
+    phone = {name: value for name, value in env.items() if not SECRET.search(name)}   # for adb
     first = (steps[0].get("action") or {}) if steps else {}
     fresh = device_state.fresh_start(run, phone, app_id) if first.get("kind") == "launchApp" and first.get("clearState") is True else None
     since = device_state.phone_time(run, phone)   # after the fresh start: the log then shows what the replay itself did
