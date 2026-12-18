@@ -39,6 +39,13 @@ class Parts(unittest.TestCase):
         self.assertEqual({"PATH", "ANDROID_HOME", "REPLAY_TIMES", "ECR_PARAM_TEXT_1", "ECR_MAESTRO_DEBUG", "MAESTRO_CLI_NO_ANALYTICS"}, set(tools))
         self.assertEqual(TYPED, tools["ECR_PARAM_TEXT_1"])
 
+    def test_tool_env_coerces_non_string_param_values_and_ignores_non_dict_values(self):
+        tools = replayer.tool_env({"PATH": "/usr/bin"}, {"TEXT_1": 123, "TEXT_2": None}, Path("/tmp/debug"))
+        self.assertEqual("123", tools["ECR_PARAM_TEXT_1"])
+        self.assertEqual("", tools["ECR_PARAM_TEXT_2"])
+        self.assertEqual({"PATH", "ECR_MAESTRO_DEBUG", "MAESTRO_CLI_NO_ANALYTICS"},
+                         set(replayer.tool_env({"PATH": "/usr/bin"}, [], Path("/tmp/debug"))))
+
     def test_reads_a_pass(self):
         self.assertEqual({"status": "pass", "ms": 41234}, replayer.read_result("Maestro said things\n" + PASS))
 
@@ -220,6 +227,28 @@ class Run(unittest.TestCase):
         for _, phone_env in self.phone_calls:
             self.assertNotIn("REPLAY_PARAMS", phone_env)
             self.assertNotIn("SUMMARY_WEBHOOK_URL", phone_env)
+
+    def test_malformed_trace_steps_null_never_crashes(self):
+        (self.results / "trace.json").write_text(json.dumps({"steps": None}), encoding="utf-8")
+        code, printed = self.main({"validate": (1, "FAIL  trace.json\n")})
+        self.assertEqual(0, code)
+        self.assertIn("does not accept the trace", printed)
+        self.assertEqual("invalid", json.loads((self.results / "replay.json").read_text())["status"])
+
+    def test_non_dict_trace_params_list_is_ignored(self):
+        (self.results / "trace.params.json").write_text("[]", encoding="utf-8")
+        code, printed = self.main({"validate": (0, "ok\n"), "compile": (0, "wrote\n"), "replay": (0, PASS)})
+        self.assertEqual(0, code)
+        self.assertIn("pass, 3 steps", printed)
+        for _, _, call_env in self.calls:
+            self.assertFalse(any(key.startswith("ECR_PARAM_") for key in call_env))
+
+    def test_non_dict_first_step_action_does_not_crash(self):
+        trace = dict(TRACE, steps=[{"id": "s1", "action": "launchApp", "checkpoints": []}])
+        (self.results / "trace.json").write_text(json.dumps(trace), encoding="utf-8")
+        code, printed = self.main({"validate": (0, "ok\n"), "compile": (0, "wrote\n"), "replay": (0, PASS)})
+        self.assertEqual(0, code)
+        self.assertIn("pass, 1 steps", printed)
 
 
 class Tool(unittest.TestCase):
