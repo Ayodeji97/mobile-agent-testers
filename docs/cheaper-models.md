@@ -69,6 +69,8 @@ Measured on 2 December 2026, same LocalSend APK and the same 10 Android personas
 
 Haiku takes more turns and more screenshots for the same mission, and still costs about 5 times less than Sonnet. Whether its reports are as good has not been checked yet. The whole measurement is in [runs/cost-2026-12.md](runs/cost-2026-12.md).
 
+With the short system prompt as well, every turn now starts with about 2,900 tokens, against about 12,300 with Claude Code's defaults. Most of what a turn reads is the run's own history: [runs/request-size-2026-12.md](runs/request-size-2026-12.md) measures it with `scripts/request_size.py`, offline and free.
+
 ### Haiku first, a larger model only where it is needed
 
 With `map=robot+haiku` (Android, [docs/dashboard.md](dashboard.md)), the robot maps what it can with no model, Claude Haiku tries the forms the robot could not pass, and your `model` (Sonnet by default) is called only when Haiku opened no screen the robot had not found. `map-stats.json` keeps the cost of each try apart. How often Haiku gets through a form on its own has not been measured yet.
