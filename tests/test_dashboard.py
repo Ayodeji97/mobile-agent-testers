@@ -62,6 +62,33 @@ class Run(unittest.TestCase):
         self.assertIn("the first step of a mobile trace must be launchApp", dashboard.check_trace(moved))
         self.assertEqual(dashboard.check_trace([]), ["the trace is not a JSON object"])
 
+    def test_check_trace_handles_malformed_null_and_non_container_fields(self):
+        malformed = {
+            "schema": "ecr.trace/0",
+            "adapter": None,
+            "steps": [{"id": "s1", "action": None, "checkpoints": 1}],
+        }
+        problems = dashboard.check_trace(malformed)
+        self.assertTrue(problems)
+        self.assertIn("step s1 has no action", problems)
+
+        mobile_null_action = {
+            "schema": "ecr.trace/0",
+            "adapter": {"id": "mobile-maestro"},
+            "steps": [{"id": "s1", "action": None}],
+        }
+        problems = dashboard.check_trace(mobile_null_action)
+        self.assertIn("step s1 has no action", problems)
+        self.assertIn("the first step of a mobile trace must be launchApp", problems)
+
+        bad_checkpoints = {
+            "schema": "ecr.trace/0",
+            "adapter": {"id": "mobile-maestro"},
+            "steps": [{"id": "s1", "action": {"kind": "launchApp"}, "checkpoints": 1}],
+        }
+        problems = dashboard.check_trace(bad_checkpoints)
+        self.assertTrue(problems)
+
     def test_the_map_maker_is_marked_and_finds_a_screen_no_persona_reached(self):
         run = dashboard.load_run(self.root)
         mapper = [p for p in run["personas"] if p["mapper"]]
@@ -119,6 +146,44 @@ class CraftedScreenTree(unittest.TestCase):
         (folder / "02.xml").write_text(crafted)
         self.assertEqual(dashboard.screen_elements(folder / "02.xml"), [])
         self.assertEqual(dashboard.screen_layout(folder / "02.xml"), [])
+
+    def test_deeply_nested_screen_tree_does_not_hit_recursion_limit(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        depth = 1200
+        deep = (
+            "<hierarchy>"
+            + '<node class="android.widget.FrameLayout">' * depth
+            + '<node class="android.widget.TextView" text="Leaf" clickable="true"/>'
+            + "</node>" * depth
+            + "</hierarchy>"
+        )
+        (folder / "deep.xml").write_text(deep, encoding="utf-8")
+        layout = dashboard.screen_layout(folder / "deep.xml")
+        self.assertEqual(len(layout), depth + 1)
+        self.assertEqual(layout[0], "0FrameLayout")
+        self.assertEqual(layout[-1], f"{depth}TextViewcn")
+
+    def test_screen_layout_preserves_document_order_and_skips_systemui(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        tree = (
+            "<hierarchy>"
+            '<node class="android.widget.LinearLayout">'
+            '<node class="android.widget.Button" text="First" clickable="true"/>'
+            '<node class="android.view.View" package="com.android.systemui">'
+            '<node class="android.widget.TextView" text="Status"/>'
+            "</node>"
+            '<node class="android.widget.TextView" content-desc="Second"/>'
+            "</node>"
+            '<node class="android.widget.CheckBox" checkable="true"/>'
+            "</hierarchy>"
+        )
+        (folder / "order.xml").write_text(tree, encoding="utf-8")
+        self.assertEqual(
+            dashboard.screen_layout(folder / "order.xml"),
+            ["0LinearLayout", "1Buttoncn", "1TextViewn", "0CheckBoxc"],
+        )
 
 
 class Export(unittest.TestCase):
@@ -276,6 +341,27 @@ class Server(unittest.TestCase):
         self.assertEqual(self.post(f"/api/trace?persona={key}", {"schema": "ecr.trace/0", "steps": []})[0], 422)
         self.assertEqual(self.post(f"/api/compile?persona={key}", json.loads(before))[0], 404)
         self.assertEqual((self.anna / "trace.json").read_text(), before)
+
+    def test_save_returns_422_on_malformed_trace_and_null_steps_in_existing_trace(self):
+        key = "android-anna/results/anna"
+        malformed = {
+            "schema": "ecr.trace/0",
+            "adapter": None,
+            "steps": [{"id": "s1", "action": None, "checkpoints": 1}],
+        }
+        code, body = self.post(f"/api/trace?persona={key}", malformed)
+        self.assertEqual(code, 422)
+        self.assertFalse(body["ok"])
+        self.assertTrue(body["problems"])
+
+        valid = json.loads((self.anna / "trace.json").read_text(encoding="utf-8"))
+        (self.anna / "trace.explored.json").write_text(
+            json.dumps({"schema": "ecr.trace/0", "steps": None}),
+            encoding="utf-8",
+        )
+        code, body = self.post(f"/api/trace?persona={key}", valid)
+        self.assertEqual(code, 422)
+        self.assertIn("only checks can change: the steps must stay as explored", body["problems"])
 
     def test_symlinks_are_never_served_loaded_or_followed_on_save(self):
         key = "android-anna/results/anna"

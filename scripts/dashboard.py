@@ -108,18 +108,16 @@ def screen_layout(xml_path):
     if root is None:
         return []
     out = []
-
-    def walk(node, depth):
-        for c in node:
-            if c.tag != "node" or (c.get("package") or "") == "com.android.systemui":
-                continue
-            kind = (c.get("class") or "").rsplit(".", 1)[-1]
-            does = "".join(k[0] for k in ("clickable", "checkable", "scrollable", "password") if c.get(k) == "true")
-            named = "n" if ((c.get("text") or "").strip() or (c.get("content-desc") or "").strip()) else ""
-            out.append(f"{depth}{kind}{does}{named}")
-            walk(c, depth + 1)
-
-    walk(root, 0)
+    todo = [(c, 0) for c in reversed(list(root))]
+    while todo:   # no recursion: a screen tree can be deep
+        c, depth = todo.pop()
+        if c.tag != "node" or (c.get("package") or "") == "com.android.systemui":
+            continue
+        kind = (c.get("class") or "").rsplit(".", 1)[-1]
+        does = "".join(k[0] for k in ("clickable", "checkable", "scrollable", "password") if c.get(k) == "true")
+        named = "n" if ((c.get("text") or "").strip() or (c.get("content-desc") or "").strip()) else ""
+        out.append(f"{depth}{kind}{does}{named}")
+        todo.extend((child, depth + 1) for child in reversed(list(c)))
     return out
 
 
@@ -367,7 +365,15 @@ def check_trace(trace):
             problems.append(f"step {s.get('id') if isinstance(s, dict) else '?'} has no action")
     oracle_ids = []
     for s in steps:
-        for o in (s.get("checkpoints") or []) if isinstance(s, dict) else []:
+        if not isinstance(s, dict):
+            continue
+        cps = s.get("checkpoints")
+        if cps is None:
+            continue
+        if not isinstance(cps, list):
+            problems.append(f"step {s.get('id')} checkpoints must be a list")
+            continue
+        for o in cps:
             check = o.get("check") if isinstance(o, dict) else None
             target = check.get("target") if isinstance(check, dict) else None
             oracle_ids.append(o.get("id") if isinstance(o, dict) else None)
@@ -377,8 +383,9 @@ def check_trace(trace):
                 problems.append(f"check {oracle_ids[-1]}: observed is held or failed")
     if any(not isinstance(i, str) or not i for i in oracle_ids) or len(set(oracle_ids)) != len(oracle_ids):
         problems.append("every check needs its own id")
-    first = steps[0].get("action", {}) if isinstance(steps[0], dict) else {}
-    if trace.get("adapter", {}).get("id") == "mobile-maestro" and first.get("kind") != "launchApp":
+    first = steps[0].get("action") if isinstance(steps[0], dict) else None
+    adapter = trace.get("adapter")
+    if isinstance(adapter, dict) and adapter.get("id") == "mobile-maestro" and (not isinstance(first, dict) or first.get("kind") != "launchApp"):
         problems.append("the first step of a mobile trace must be launchApp")
     return problems
 
@@ -534,7 +541,7 @@ def make_handler(app):
                 explored = folder / "trace.explored.json"
                 trace_file = regular_file(folder, "trace.json")
                 before = read_json(regular_file(folder, "trace.explored.json") or trace_file) or {}
-                strip = lambda t: [{k: v for k, v in st.items() if k != "checkpoints"} for st in t.get("steps", []) if isinstance(st, dict)]
+                strip = lambda t: [{k: v for k, v in st.items() if k != "checkpoints"} for st in (t.get("steps") if isinstance(t, dict) and isinstance(t.get("steps"), list) else []) if isinstance(st, dict)]
                 if not problems and isinstance(trace, dict) and strip(trace) != strip(before):
                     problems = ["only checks can change: the steps must stay as explored"]
                 if not problems and app.ecr:
