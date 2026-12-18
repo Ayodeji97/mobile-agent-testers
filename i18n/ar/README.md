@@ -124,6 +124,8 @@ gh workflow run agent-testers.yml -f source_repo=you/app -f app_id=com.you.app \
 
 من أخطاء LocalSend الستة والأربعين، 34 خطأً لا علاقة لها بحجم النص أو بإمكانية الوصول: تدفّقات معطّلة، وإخفاقات صامتة، وترجمات ناقصة، وتخطيطات الأجهزة اللوحية. لقطات الشاشة، وكل النتائج، والأوامر لإعادة تشغيلها: [docs/examples.md](docs/examples.md).
 
+**اختبرت تطبيقك؟** [أضفه إلى هذه القائمة](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): التطبيق، والهواتف، وما وجده الوكلاء، ورابط عام (تشغيلك، أو المشكلة التي فتحتها في مستودع التطبيق). التطبيقات التي أُبلغ عن خطأ فيها لمطوّريها تأتي أولًا. بعد إدراجه، ضع [الشارة](../../docs/share.md#the-badge) في ملف README الخاص بك.
+
 ## المساهمة
 
 [مهام جاهزة لمن يأخذها](https://github.com/pierridotite/mobile-agent-testers/issues/9)، وبعضها [مناسب للمبتدئين](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): شخصيات جديدة، وواجهة سطر أوامر أخرى للوكيل، وGitLab CI، وترجمات. علّق على المهمة التي تأخذها كي لا يبني شخصان الشيء نفسه. يوضّح [CONTRIBUTING.md](../../CONTRIBUTING.md) من أين تبدأ كل مهمة وكيف تختبرها دون اتصال. دُمج لك طلب سحب، أو شغّلته على تطبيقك؟ [اعرض عملك](../../docs/share.md).

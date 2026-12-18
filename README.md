@@ -142,6 +142,8 @@ Open-source apps, with nothing planted. On [LocalSend](https://github.com/locals
 
 34 of LocalSend's 46 bugs had nothing to do with text size or accessibility: broken flows, silent failures, missing translations, tablet layouts. Screenshots, every finding and the commands to run them again: [docs/examples.md](docs/examples.md).
 
+**Tested your own app?** [Add it to this list](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): the app, the phones, what the agents found, and a public link (your run, or the issue you opened in the app's repository). Apps with a bug reported upstream come first. Once it is listed, put [the badge](docs/share.md#the-badge) in your README.
+
 ## Contributing
 
 [Issues are ready to take](https://github.com/pierridotite/mobile-agent-testers/issues/9), some of them [good first issues](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): new personas, another agent CLI, GitLab CI, translations. Comment on the one you take so two people don't build the same thing. [CONTRIBUTING.md](CONTRIBUTING.md) says where each one starts and how to test it offline. Merged a pull request, or ran it on your app? [Show your work](docs/share.md).

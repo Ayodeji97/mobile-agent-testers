@@ -124,6 +124,8 @@ traces Explore-Compile-Replay (ECR) का पालन करते हैं, 
 
 LocalSend के 46 में से 34 बगों का टेक्स्ट साइज़ या accessibility से कोई लेना-देना नहीं था: टूटे flows, चुपचाप नाकाम होने वाले काम, गायब अनुवाद, टैबलेट layouts। स्क्रीनशॉट, हर नतीजा और उन्हें दोबारा चलाने के कमांड: [docs/examples.md](../../docs/examples.md)।
 
+**अपना ऐप जाँचा?** [उसे इस सूची में जोड़ें](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): ऐप, फ़ोन, agents को क्या मिला, और एक सार्वजनिक लिंक (आपका रन, या ऐप की repository में आपका खोला issue)। जिन ऐप्स का bug उनके डेवलपर्स को रिपोर्ट हुआ है, वे पहले आते हैं। सूची में आने के बाद अपने README में [बैज](../../docs/share.md#the-badge) लगाएँ।
+
 ## योगदान
 
 [Issues लेने को तैयार हैं](https://github.com/pierridotite/mobile-agent-testers/issues/9), कुछ [good first issues](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue) भी: नए personas, दूसरा agent CLI, GitLab CI, अनुवाद। जो लें उस पर टिप्पणी कर दें ताकि दो लोग एक ही चीज़ न बनाएँ। [CONTRIBUTING.md](../../CONTRIBUTING.md) बताता है कि कहाँ से शुरू करें और बिना नेटवर्क कैसे जाँचें। Pull request merge हुआ, या अपने ऐप पर चलाया? [अपना काम दिखाएँ](../../docs/share.md)।

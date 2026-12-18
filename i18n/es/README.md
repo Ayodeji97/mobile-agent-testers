@@ -130,6 +130,8 @@ Ejecuciones reales en apps de código abierto, sin nada plantado. En [LocalSend]
 
 En LocalSend, 34 de los 46 errores no tenían nada que ver con el tamaño del texto ni con la accesibilidad: flujos rotos, fallos silenciosos, traducciones que faltan, diseños de tableta. Capturas, cada hallazgo y los comandos para volver a ejecutarlos: [docs/examples.es.md](docs/examples.md).
 
+**¿Probaste tu propia app?** [Añádela a esta lista](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): la app, los teléfonos, lo que encontraron los agentes y un enlace público (tu ejecución, o la issue que abriste en el repositorio de la app). Las apps con un bug reportado a sus autores van primero. Una vez en la lista, pon [la insignia](../../docs/share.md#the-badge) en tu README.
+
 ## Contribuir
 
 [Hay issues listas para tomar](https://github.com/pierridotite/mobile-agent-testers/issues/9), algunas de ellas [good first issues](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): nuevas personas, otro CLI de agente, GitLab CI, traducciones. Comenta en la que tomes para que dos personas no hagan lo mismo. [CONTRIBUTING.md](../../CONTRIBUTING.md) dice por dónde empieza cada una y cómo probarla sin conexión. ¿Te fusionaron un pull request o lo probaste en tu app? [Muestra tu trabajo](../../docs/share.md).

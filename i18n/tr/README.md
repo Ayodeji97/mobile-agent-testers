@@ -131,6 +131,8 @@ Açık kaynak uygulamalarda yapılmış gerçek çalıştırmalar; hiçbir hata 
 
 LocalSend'de bulunan 46 hatanın 34'ünün yazı boyutu ya da erişilebilirlikle bir ilgisi yoktu: bozuk akışlar, hata vermeden başarısız olan işlemler, eksik çeviriler ve tablet düzenleri. Ekran görüntüleri, tüm bulgular ve çalıştırmaları tekrarlamak için gereken komutlar: [docs/examples.tr.md](docs/examples.md).
 
+**Kendi uygulamanızı mı test ettiniz?** [Bu listeye ekleyin](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): uygulama, telefonlar, ajanların bulduğu şeyler ve herkese açık bir bağlantı (çalıştırmanız ya da uygulamanın deposunda açtığınız issue). Geliştiricisine bildirilmiş bir hatası olan uygulamalar önce gelir. Listeye girince README'nize [rozeti](../../docs/share.md#the-badge) ekleyin.
+
 ## Katkıda bulunun
 
 [Alınmaya hazır issue'lar var](https://github.com/pierridotite/mobile-agent-testers/issues/9), bazıları [good first issue](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): yeni personalar, başka bir ajan CLI'ı, GitLab CI, çeviriler. İki kişi aynı şeyi yapmasın diye aldığınız issue'ya yorum yazın. [CONTRIBUTING.md](../../CONTRIBUTING.md) her birinin nereden başladığını ve çevrimdışı nasıl test edileceğini anlatır. Pull request'iniz birleştirildi mi ya da kendi uygulamanızda mı denediniz? [Çalışmanızı gösterin](../../docs/share.md).

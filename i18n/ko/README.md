@@ -120,6 +120,8 @@ Claude Haiku부터 OpenRouter, DeepSeek, Kimi, GLM, MiniMax, Qwen까지 Anthropi
 
 LocalSend의 버그 46개 중 34개는 글자 크기나 접근성과 무관했습니다: 끊긴 흐름, 조용한 실패, 누락된 번역, 태블릿 레이아웃. 스크린샷, 모든 발견 사항, 다시 실행하는 명령: [docs/examples.md](../../docs/examples.md).
 
+**직접 만든 앱을 테스트해 보셨나요?** [이 목록에 추가하세요](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): 앱, 기기, 에이전트가 찾은 것, 그리고 공개 링크(실행 결과, 또는 앱 저장소에 연 이슈). 개발자에게 보고된 버그가 있는 앱이 먼저 나옵니다. 목록에 오르면 README에 [배지](../../docs/share.md#the-badge)를 붙이세요.
+
 ## 기여하기
 
 [가져갈 수 있는 이슈들이 준비되어 있습니다](https://github.com/pierridotite/mobile-agent-testers/issues/9), 일부는 [good first issue](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue)입니다: 새 페르소나, 다른 에이전트 CLI, GitLab CI, 번역. 두 사람이 같은 것을 만들지 않도록 가져갈 이슈에 댓글을 남겨 주세요. [CONTRIBUTING.md](../../CONTRIBUTING.md)에 각 작업이 어디서 시작되고 오프라인에서 테스트하는 방법이 나와 있습니다. PR이 병합되었거나 자신의 앱에서 실행해 보셨나요? [작업을 공유해 주세요](../../docs/share.md).

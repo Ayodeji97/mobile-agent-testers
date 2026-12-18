@@ -129,6 +129,8 @@ Maestro、Appium 运行你写好的测试。这些智能体寻找没人想到要
 
 在 LocalSend 上，46 个缺陷中有 34 个与字号和无障碍都无关：流程中断、静默失败、缺失的翻译、平板布局。截图、每个发现以及重新运行的命令：[docs/examples.zh-CN.md](docs/examples.md)。
 
+**在自己的应用上跑过？**[把它加进这个列表](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml)：应用、手机、智能体发现了什么，再加一个公开链接（你的运行记录，或你在该应用仓库里提的 issue）。已向开发者报告过 bug 的应用排在前面。上榜后，把[徽章](../../docs/share.md#the-badge)放进你的 README。
+
 ## 参与贡献
 
 [有一些 issue 等人认领](https://github.com/pierridotite/mobile-agent-testers/issues/9)，其中一部分是 [good first issue](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue)：新的人物角色、其他智能体 CLI、GitLab CI、翻译。认领时请在 issue 下留言，避免两个人做同一件事。[CONTRIBUTING.md](../../CONTRIBUTING.md) 说明了每项从哪里开始以及如何离线测试。PR 被合并了，或者在自己的应用上跑过？[来展示你的成果](../../docs/share.md)。

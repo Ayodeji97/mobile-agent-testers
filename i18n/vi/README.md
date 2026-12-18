@@ -131,6 +131,8 @@ Các lần chạy thật trên các ứng dụng mã nguồn mở, không gài s
 
 34 trong số 46 bug của LocalSend không liên quan gì đến cỡ chữ hay khả năng tiếp cận: các luồng bị hỏng, lỗi âm thầm, thiếu bản dịch, bố cục máy tính bảng. Ảnh chụp màn hình, mọi phát hiện và các lệnh để chạy lại chúng: [docs/examples.vi.md](docs/examples.md).
 
+**Bạn đã thử trên ứng dụng của mình?** [Thêm nó vào danh sách này](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): ứng dụng, điện thoại, những gì agent tìm thấy, và một liên kết công khai (lần chạy của bạn, hoặc issue bạn đã mở trong repository của ứng dụng). Ứng dụng có bug đã báo cho nhà phát triển được xếp trước. Khi đã có tên trong danh sách, hãy gắn [huy hiệu](../../docs/share.md#the-badge) vào README của bạn.
+
 ## Đóng góp
 
 [Có các issue đang chờ người nhận](https://github.com/pierridotite/mobile-agent-testers/issues/9), một số là [good first issue](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): persona mới, một agent CLI khác, GitLab CI, bản dịch. Hãy bình luận vào issue bạn nhận để hai người không làm trùng nhau. [CONTRIBUTING.md](../../CONTRIBUTING.md) cho biết mỗi việc bắt đầu từ đâu và cách test ngoại tuyến. Pull request của bạn đã được merge, hay bạn đã chạy nó trên ứng dụng của mình? [Hãy giới thiệu việc bạn làm](../../docs/share.md).

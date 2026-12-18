@@ -125,6 +125,8 @@ gh workflow run agent-testers.yml -f source_repo=you/app -f app_id=com.you.app \
 
 34 из 46 багов LocalSend не имели отношения к размеру текста или доступности: сломанные сценарии, молчаливые сбои, отсутствующие переводы, макеты для планшетов. Скриншоты, каждая находка и команды для их повторения: [docs/examples.md](docs/examples.md).
 
+**Проверили своё приложение?** [Добавьте его в этот список](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): приложение, телефоны, что нашли агенты, и публичная ссылка (ваш прогон или issue, открытый в репозитории приложения). Приложения с багом, о котором сообщили авторам, идут первыми. Когда оно попадёт в список, поставьте [значок](../../docs/share.md#the-badge) в свой README.
+
 ## Участие
 
 [Issues готовы к работе](https://github.com/pierridotite/mobile-agent-testers/issues/9), некоторые из них — [good first issues](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): новые персоны, другой агентский CLI, GitLab CI, переводы. Прокомментируйте тот, который берёте, чтобы двое не делали одно и то же. [CONTRIBUTING.md](../../CONTRIBUTING.md) говорит, с чего начать каждому и как тестировать офлайн. Смержили pull request или прогнали на своём приложении? [Покажите свою работу](../../docs/share.md).

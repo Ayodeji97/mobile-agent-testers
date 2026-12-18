@@ -125,6 +125,8 @@ App open source, senza nulla piantato. Su [LocalSend](https://github.com/localse
 
 34 dei 46 bug di LocalSend non avevano nulla a che fare con la dimensione del testo o l'accessibilità: flussi interrotti, errori silenziosi, traduzioni mancanti, layout per tablet. Screenshot, ogni scoperta e i comandi per rieseguirli: [docs/examples.md](docs/examples.md).
 
+**Hai testato la tua app?** [Aggiungila a questa lista](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): l'app, i telefoni, cosa hanno trovato gli agenti e un link pubblico (il tuo run, o l'issue che hai aperto nel repository dell'app). Le app con un bug segnalato agli autori vengono prima. Una volta in lista, metti [il badge](../../docs/share.md#the-badge) nel tuo README.
+
 ## Contribuire
 
 [Gli issue sono pronti da prendere](https://github.com/pierridotite/mobile-agent-testers/issues/9), alcuni sono [good first issue](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): nuove persona, un'altra CLI agente, GitLab CI, traduzioni. Commenta quello che prendi così due persone non costruiscono la stessa cosa. [CONTRIBUTING.md](../../CONTRIBUTING.md) dice dove inizia ciascuno e come testarlo offline. Hai fatto mergeare una pull request, o l'hai eseguita sulla tua app? [Mostra il tuo lavoro](../../docs/share.md).

@@ -126,6 +126,8 @@ Aplikasi open source, tanpa yang ditanam. Pada [LocalSend](https://github.com/lo
 
 34 dari 46 bug LocalSend tidak ada hubungannya dengan ukuran teks atau aksesibilitas: alur yang rusak, kegagalan senyap, terjemahan yang hilang, tata letak tablet. Tangkapan layar, setiap temuan, dan perintah untuk menjalankannya lagi: [docs/examples.md](docs/examples.md).
 
+**Sudah menguji aplikasi Anda sendiri?** [Tambahkan ke daftar ini](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): aplikasinya, ponselnya, apa yang ditemukan agen, dan tautan publik (sesi Anda, atau issue yang Anda buka di repositori aplikasi). Aplikasi dengan bug yang sudah dilaporkan ke pengembangnya ditaruh paling atas. Setelah masuk daftar, pasang [badge-nya](../../docs/share.md#the-badge) di README Anda.
+
 ## Berkontribusi
 
 [Issue siap dikerjakan](https://github.com/pierridotite/mobile-agent-testers/issues/9), beberapa di antaranya [good first issues](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): persona baru, CLI agen lain, GitLab CI, terjemahan. Beri komentar pada yang Anda ambil agar tidak ada dua orang yang membangun hal yang sama. [CONTRIBUTING.md](../../CONTRIBUTING.md) menjelaskan di mana setiap hal dimulai dan cara mengujinya secara offline. Sudah menggabungkan pull request, atau menjalankannya pada aplikasi Anda? [Tunjukkan hasil kerja Anda](../../docs/share.md).

@@ -130,6 +130,8 @@ Maestro や Appium はあなたが書いたテストを実行します。この�
 
 LocalSend では、46 件のバグのうち 34 件が文字サイズともアクセシビリティとも無関係でした：途中で止まる流れ、黙って失敗する操作、抜けている翻訳、崩れたタブレットのレイアウト。スクリーンショット、すべての指摘、もう一度実行するためのコマンド：[docs/examples.ja.md](docs/examples.md)。
 
+**自分のアプリで試しましたか？** [このリストに追加してください](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml)：アプリ、端末、エージェントが見つけたもの、公開リンク（あなたの実行、またはアプリのリポジトリに立てた issue）。開発元に報告済みのバグがあるアプリが先に並びます。掲載されたら、あなたの README に [バッジ](../../docs/share.md#the-badge) を貼ってください。
+
 ## コントリビュート
 
 [すぐ取り組める issue](https://github.com/pierridotite/mobile-agent-testers/issues/9) があり、一部は [good first issue](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue) です：新しいペルソナ、別のエージェント CLI、GitLab CI、翻訳。同じものを二人で作らないよう、取り組む issue にコメントしてください。[CONTRIBUTING.md](../../CONTRIBUTING.md) にそれぞれの始め方とオフラインでのテスト方法があります。プルリクエストがマージされた方、自分のアプリで試した方は、[ぜひ紹介してください](../../docs/share.md)。

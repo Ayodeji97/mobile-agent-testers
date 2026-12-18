@@ -125,6 +125,8 @@ Open-Source-Apps, ohne eingepflanzte Fehler. In [LocalSend](https://github.com/l
 
 34 von LocalSends 46 Bugs hatten nichts mit Schriftgröße oder Barrierefreiheit zu tun: unterbrochene Abläufe, stille Fehlschläge, fehlende Übersetzungen, Tablet-Layouts. Screenshots, jeder Fund und die Befehle, um sie erneut zu laufen: [docs/examples.md](docs/examples.md).
 
+**Deine eigene App getestet?** [Trag sie in diese Liste ein](https://github.com/pierridotite/mobile-agent-testers/issues/new?template=show-your-app.yml): die App, die Telefone, was die Agenten gefunden haben, und ein öffentlicher Link (dein Lauf oder das Issue, das du im Repository der App eröffnet hast). Apps mit einem upstream gemeldeten Bug stehen oben. Sobald sie gelistet ist, setz [das Badge](../../docs/share.md#the-badge) in dein README.
+
 ## Mitwirken
 
 [Issues warten auf Übernahme](https://github.com/pierridotite/mobile-agent-testers/issues/9), einige davon [good first issues](https://github.com/pierridotite/mobile-agent-testers/labels/good%20first%20issue): neue Personas, ein anderes Agent-CLI, GitLab CI, Übersetzungen. Kommentiere das Issue, das du übernimmst, damit nicht zwei dasselbe bauen. [CONTRIBUTING.md](../../CONTRIBUTING.md) sagt, wo jedes anfängt und wie man es offline testet. Pull Request gemerged oder auf deiner App gelaufen? [Zeig deine Arbeit](../../docs/share.md).
