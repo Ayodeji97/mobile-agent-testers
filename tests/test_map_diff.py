@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -109,6 +110,91 @@ class MapDiffTest(unittest.TestCase):
         self.assertIn("REPLAY_TIMES=1", block)
         self.assertLess(block.index("export ECR_REAL_ADB"), block.index("crawl.py"))   # the shim needs the real adb
         self.assertNotIn("claude", block)
+
+    def test_robot_screens_blocks_path_traversal_and_absolute_paths(self):
+        base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, base, True)
+        outside = base / "outside"
+        outside.mkdir()
+        secret_xml = (
+            '<hierarchy><node class="android.widget.Button" package="com.secret" '
+            'text="Secret Token" content-desc="" resource-id="com.secret:id/leak" '
+            'clickable="true" password="false" bounds="[0,0][100,100]"/></hierarchy>'
+        )
+        (outside / "secret.xml").write_text(secret_xml, encoding="utf-8")
+
+        results = base / "results"
+        (results / "map-01").mkdir(parents=True)
+        (results / "findings.json").write_text(json.dumps({
+            "mode": "map",
+            "screens_found": [
+                {"name": "Rel", "path": "start", "screens": ["../outside/secret"]},
+                {"name": "Nested", "path": "start", "screens": ["map-01/../../outside/secret"]},
+                {"name": "Abs", "path": "start", "screens": [str(outside / "secret")]},
+            ],
+        }), encoding="utf-8")
+
+        screens = map_diff.robot_screens(results)
+        for s in screens:
+            self.assertEqual(s["signature"], [])
+        saved_path = base / "map.json"
+        map_diff.save(results, APP, saved_path)
+        saved_text = saved_path.read_text(encoding="utf-8")
+        self.assertNotIn("Secret Token", saved_text)
+        self.assertNotIn("com.secret:id/leak", saved_text)
+
+    def test_robot_screens_skips_symlinked_xml(self):
+        base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, base, True)
+        outside = base / "outside"
+        outside.mkdir()
+        secret_xml = (
+            '<hierarchy><node class="android.widget.Button" package="com.secret" '
+            'text="Secret Link" content-desc="" resource-id="com.secret:id/link" '
+            'clickable="true" password="false" bounds="[0,0][100,100]"/></hierarchy>'
+        )
+        target = outside / "secret.xml"
+        target.write_text(secret_xml, encoding="utf-8")
+
+        results = base / "results"
+        (results / "map-01").mkdir(parents=True)
+        link = results / "map-01" / "01.xml"
+        try:
+            link.symlink_to(target)
+        except OSError:
+            self.skipTest("symlinks are not permitted in this environment")
+        (results / "findings.json").write_text(json.dumps({
+            "mode": "map",
+            "screens_found": [{"name": "Linked", "path": "start", "screens": ["map-01/01"]}],
+        }), encoding="utf-8")
+
+        screens = map_diff.robot_screens(results)
+        self.assertEqual(screens, [{"name": "Linked", "path": "start", "signature": []}])
+
+    def test_robot_screens_handles_malformed_findings(self):
+        base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, base, True)
+        results = base / "results"
+        results.mkdir()
+        payloads = [
+            [],
+            ["bad"],
+            "err",
+            {"screens_found": None},
+            {"screens_found": "bad"},
+            {"screens_found": [
+                "bad",
+                None,
+                {"name": "NullScreens", "path": "start", "screens": None},
+                {"name": "BadWhere", "path": "start", "screens": [["01"], 123, None]},
+            ]},
+        ]
+        for payload in payloads:
+            (results / "findings.json").write_text(json.dumps(payload), encoding="utf-8")
+            screens = map_diff.robot_screens(results)
+            self.assertIsInstance(screens, list)
+            for s in screens:
+                self.assertEqual(s["signature"], [])
 
 
 if __name__ == "__main__":

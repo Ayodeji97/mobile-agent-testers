@@ -14,6 +14,7 @@ Prints one line of counts only: the public log never names a screen.
 """
 import argparse
 import json
+import stat
 import sys
 from pathlib import Path
 
@@ -25,22 +26,64 @@ from dashboard import similarity  # noqa: E402
 
 def read(path):
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        p = Path(path)
+        if not stat.S_ISREG(p.lstat().st_mode):
+            return None
+        return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 
 
+def screen_xml(root, where):
+    """Path to a regular (non-symlink) screen XML inside root, or None."""
+    if not isinstance(where, str) or not where:
+        return None
+    rel = Path(f"{where}.xml")
+    if rel.is_absolute() or rel.anchor or ".." in rel.parts:
+        return None
+    base = Path(root).resolve()
+    path = base / rel
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return None
+        resolved = path.resolve()
+    except (OSError, ValueError):
+        return None
+    if not resolved.is_relative_to(base):
+        return None
+    cur = path.parent
+    while cur != base:
+        try:
+            if cur.is_symlink():
+                return None
+        except OSError:
+            return None
+        cur = cur.parent
+    return resolved
+
+
 def sig(xml):
     """The robot's signature of a saved screen: the names of its controls, read from their children too."""
+    if xml is None:
+        return set()
+    path = Path(xml)
     try:
-        _, fields, controls = read_view(Path(xml).read_text(encoding="utf-8", errors="replace"))
-    except OSError:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return set()
+        _, fields, controls = read_view(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
         return set()
     return signature(fields, controls)
 
 
 def signatures(folder):
-    return {xml.stem: sig(xml) for xml in sorted(Path(folder).glob("[0-9]*.xml"))}
+    folder = Path(folder)
+    try:
+        if folder.is_symlink() or not folder.is_dir():
+            return {}
+    except OSError:
+        return {}
+    return {xml.stem: sig(screen_xml(folder, xml.stem)) for xml in sorted(folder.glob("[0-9]*.xml"))}
 
 
 def run_cost(path):
@@ -53,24 +96,35 @@ def run_cost(path):
 
 def stats(results, agent_output=None, haiku_output=None):
     results = Path(results)
-    robot = read(results / "findings.json") or {}
+    robot = read(results / "findings.json")
+    if not isinstance(robot, dict):
+        robot = {}
     robot_screens = []
-    for found in robot.get("screens_found", []):
-        sigs = [sig(results / f"{where}.xml") for where in found.get("screens", [])]
+    found_list = robot.get("screens_found")
+    for found in found_list if isinstance(found_list, list) else []:
+        if not isinstance(found, dict):
+            continue
+        screens = found.get("screens")
+        sigs = [sig(screen_xml(results, where)) for where in (screens if isinstance(screens, list) else [])]
         robot_screens.append({"name": found.get("name"), "found_by": "robot", "signatures": [s for s in sigs if s]})
     agent = read(results / "agent" / "findings.json")
     agent_screens = []
     if isinstance(agent, dict):
         sigs = signatures(results / "agent")
-        for found in agent.get("screens_found", []):
-            mine = [sigs[n] for n in found.get("screens", []) if sigs.get(n)]
+        agent_found = agent.get("screens_found")
+        for found in agent_found if isinstance(agent_found, list) else []:
+            if not isinstance(found, dict):
+                continue
+            screens = found.get("screens")
+            mine = [sigs[n] for n in (screens if isinstance(screens, list) else []) if isinstance(n, str) and sigs.get(n)]
             known = any(similarity(a, b) >= 0.6 for a in mine for r in robot_screens for b in r["signatures"])
             if mine and not known:
                 agent_screens.append({"name": found.get("name"), "found_by": "agent"})
     agent_run = run_cost(agent_output) if isinstance(agent, dict) else None
+    blocked = robot.get("blocked")
     result = {
         "screens": [{"name": s["name"], "found_by": s["found_by"]} for s in robot_screens] + agent_screens,
-        "blocked": [b.get("name") for b in robot.get("blocked", [])],
+        "blocked": [b.get("name") for b in blocked if isinstance(b, dict)] if isinstance(blocked, list) else [],
         "robot": {"seconds": robot.get("seconds"), "taps": robot.get("taps"), "starts": robot.get("starts"),
                   "finished": robot.get("finished")},
         "agent": agent_run,
