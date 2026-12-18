@@ -81,7 +81,12 @@ def apply(roots, run, pairs):
         if not folder:
             continue
         path = folder / "trace.notes.json"
-        raw = dashboard.read_json(path)
+        if path.is_symlink():
+            continue
+        regular = dashboard.regular_file(folder, "trace.notes.json")
+        if path.exists() and regular is None:
+            continue
+        raw = dashboard.read_json(regular)
         notes = raw if isinstance(raw, dict) and raw else {"schema": dashboard.NOTES_SCHEMA, "screens": {}}
         same = notes.get("sameAs")
         if not isinstance(same, dict):
