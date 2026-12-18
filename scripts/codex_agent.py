@@ -5,8 +5,9 @@ Usage: python3 scripts/codex_agent.py --prompt TEXT --allowed "$ALLOWED" [--mode
 
 Limits built from the same `--allowedTools` string as the Claude agent ($ALLOWED of run_agent.sh):
 - Bash(<command>:*) entries become execpolicy rules that let these commands run outside Codex's
-  sandbox: adb and the platform's tools need the emulator. A script of the repository is allowed by
-  its full path only, so a file the agent writes under results/ never runs outside the sandbox.
+  sandbox: adb and the platform's tools need the emulator, or the browser on 127.0.0.1. A script
+  of the repository is allowed by its full path only, so a file the agent writes under results/
+  never runs outside the sandbox.
   `sleep`, `ls` and `mkdir` need nothing more than the sandbox gives, so they stay inside it.
 - Every other command runs in Codex's workspace-write sandbox, started in the first Write() folder
   (results/): it writes only there and in the other Write()/Edit() folders, not in /tmp, and has no
