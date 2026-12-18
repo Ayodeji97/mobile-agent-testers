@@ -88,6 +88,62 @@ class Summary(unittest.TestCase):
         self.assertEqual(groups[1], {"title": "Icon buttons with no name", "class": "", "ids": [2, 3]})
         self.assertEqual([g["ids"] for g in groups[2:]], [[5]])  # a report Claude forgot stays, alone
 
+    def test_as_id_rejects_booleans(self):
+        self.assertIsNone(summarize.as_id(True))
+        self.assertIsNone(summarize.as_id(False))
+        self.assertEqual(summarize.as_id(1), 1)
+        self.assertEqual(summarize.as_id("4"), 4)
+
+    def test_claude_non_list_and_bool_ids_do_not_crash_or_coerce(self):
+        answer = {"groups": [
+            {"title": "Scalar id", "class": "crash", "ids": 1},
+            {"title": "String ids", "class": "crash", "ids": "12"},
+            {"title": "Bool id", "class": "copy", "ids": [True, 2, 3]},
+        ]}
+        reply = mock.Mock(stdout=json.dumps({"result": json.dumps(answer)}))
+        with mock.patch.dict(os.environ, {"SUMMARY_GROUPING": "1"}), \
+                mock.patch.object(summarize.shutil, "which", return_value="/usr/bin/claude"), \
+                mock.patch.object(summarize.subprocess, "run", return_value=reply), \
+                contextlib.redirect_stderr(io.StringIO()):
+            groups = summarize.group_with_claude(self.findings)
+        self.assertEqual(groups[0], {"title": "Bool id", "class": "copy", "ids": [2, 3]})
+        self.assertEqual([g["ids"] for g in groups[1:]], [[1], [4], [5]])
+
+    def test_per_persona_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as outer, tempfile.TemporaryDirectory() as run_dir:
+            secret_dir = Path(outer, "secret")
+            secret_dir.mkdir()
+            secret = secret_dir / "findings.json"
+            secret.write_text(json.dumps({"score": 1, "issues": [
+                {"title": "SECRET", "severity": "blocker", "screen": "Leak"}]}), encoding="utf-8")
+            write_run(run_dir, {"anna": {"score": 7, "issues": [
+                {"title": "Real issue", "severity": "minor", "screen": "Home"}]}})
+            linked_file = Path(run_dir, "leak_file", "results", "leak_file")
+            linked_file.mkdir(parents=True)
+            linked_parent = Path(run_dir, "leak_dir", "results")
+            linked_parent.mkdir(parents=True)
+            try:
+                (linked_file / "findings.json").symlink_to(secret)
+                (linked_parent / "leak_dir").symlink_to(secret_dir, target_is_directory=True)
+            except OSError:
+                self.skipTest("symlinks are not permitted in this environment")
+            loaded = dict(summarize.per_persona(run_dir))
+        self.assertEqual(list(loaded), ["anna"])
+        self.assertNotIn("leak_file", loaded)
+        self.assertNotIn("leak_dir", loaded)
+
+    def test_per_persona_skips_flagged_symlink_without_os_symlink_privilege(self):
+        real_is_symlink = Path.is_symlink
+
+        def fake_is_symlink(path_self):
+            if "noah" in path_self.parts and path_self.name == "findings.json":
+                return True
+            return real_is_symlink(path_self)
+
+        with mock.patch.object(Path, "is_symlink", fake_is_symlink):
+            loaded = dict(summarize.per_persona(self.tmp.name))
+        self.assertEqual(sorted(loaded), ["anna", "kenji"])
+
     def test_unusable_claude_answer_falls_back_to_titles(self):
         with mock.patch.dict(os.environ, {"SUMMARY_GROUPING": "1"}), \
                 mock.patch.object(summarize.shutil, "which", return_value="/usr/bin/claude"), \
@@ -223,6 +279,45 @@ class Reproduction(unittest.TestCase):
             md = summarize.render(findings, scores, summarize.group_by_title(findings), False, (rows, ""))
         self.assertEqual(rows, [])
         self.assertNotIn("Reproduction", md)
+
+    def test_load_reproduction_rejects_symlink_bug_report(self):
+        with tempfile.TemporaryDirectory() as outer:
+            secret = Path(outer, "secret.md")
+            secret.write_text("# TOP SECRET\n", encoding="utf-8")
+            link = Path(self.tmp.name, "anna", "results", "bug_report.md")
+            try:
+                link.symlink_to(secret)
+            except OSError:
+                self.skipTest("symlinks are not permitted in this environment")
+            rows, title = summarize.load_reproduction(self.tmp.name)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(title, "bug: Clicking any of the tabs crashes")
+
+    def test_load_reproduction_skips_flagged_symlink_and_handles_oserror(self):
+        Path(self.tmp.name, "anna", "results", "bug_report.md").write_text("# TOP SECRET\n", encoding="utf-8")
+        real_is_symlink = Path.is_symlink
+
+        def fake_is_symlink(path_self):
+            if "anna" in path_self.parts and path_self.name == "bug_report.md":
+                return True
+            return real_is_symlink(path_self)
+
+        with mock.patch.object(Path, "is_symlink", fake_is_symlink):
+            rows, title = summarize.load_reproduction(self.tmp.name)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(title, "bug: Clicking any of the tabs crashes")
+
+        real_read_text = Path.read_text
+
+        def fail_bug_report(path_self, *args, **kwargs):
+            if path_self.name == "bug_report.md":
+                raise OSError("unreadable")
+            return real_read_text(path_self, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", fail_bug_report):
+            rows, title = summarize.load_reproduction(self.tmp.name)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(title, "")
 
     def test_command_line_with_nothing_else_reported(self):
         with tempfile.TemporaryDirectory() as d:
