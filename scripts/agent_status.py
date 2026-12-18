@@ -66,7 +66,8 @@ def classify(output_path, errors_path):
             return "finished", details
         if data.get("subtype") == "error_max_turns":
             return "max_turns", details
-    text = ((data.get("result") or "") if isinstance(data, dict) else raw) + "\n" + errors
+    result = data.get("result") if isinstance(data, dict) else raw
+    text = ("" if result is None else str(result)) + "\n" + errors
     for status, pattern in PATTERNS:
         if re.search(pattern, str(text), re.I):
             return status, details
