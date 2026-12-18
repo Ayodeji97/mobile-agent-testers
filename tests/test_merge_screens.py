@@ -112,6 +112,27 @@ class ClaudePass(unittest.TestCase):
         self.assertEqual(merge_screens.apply([self.root], run, [[self.home, self.tablet]]), 0)
         self.assertEqual(json.loads(path.read_text())["sameAs"]["02"]["by"], "you")
 
+    def test_unhashable_pair_elements_are_ignored(self):
+        run = dashboard.load_run(self.root)
+        self.assertEqual(merge_screens.apply([self.root], run, [[["g1"], "g2"]]), 0)
+        self.assertEqual(merge_screens.apply([self.root], run, [[{"id": "g1"}, "g2"]]), 0)
+        self.assertEqual(
+            merge_screens.apply([self.root], run, [[["g1"], "g2"], [{"id": "g1"}, "g2"], [self.home, self.tablet]]),
+            1,
+        )
+        notes = json.loads((self.root / "lucia/results/lucia/trace.notes.json").read_text(encoding="utf-8"))
+        self.assertEqual(notes["sameAs"]["02"], {"key": "anna/results/anna", "nn": "02", "by": "claude"})
+
+    def test_malformed_trace_notes_json_is_handled(self):
+        path = self.root / "lucia/results/lucia/trace.notes.json"
+        run = dashboard.load_run(self.root)
+        for payload in ([], ["bad"], {"sameAs": None}, {"sameAs": []}):
+            with self.subTest(payload=payload):
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                self.assertEqual(merge_screens.apply([self.root], run, [[self.home, self.tablet]]), 1)
+                notes = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(notes["sameAs"]["02"], {"key": "anna/results/anna", "nn": "02", "by": "claude"})
+
 
 if __name__ == "__main__":
     unittest.main()
