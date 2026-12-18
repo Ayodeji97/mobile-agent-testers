@@ -14,8 +14,11 @@ Prints one line of counts only: the public log never names a screen.
 """
 import argparse
 import json
+import math
+import os
 import stat
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -135,6 +138,35 @@ def stats(results, agent_output=None, haiku_output=None):
     return result
 
 
+def _is_finite_cost(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _write_json_atomic(path, data):
+    path = Path(path)
+    payload = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    tmp_name = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_name = f.name
+            f.write(payload)
+        os.replace(tmp_name, path)
+        tmp_name = None
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("results")
@@ -146,18 +178,18 @@ def main(argv=None):
     if args.new_by_agent:
         print(sum(1 for s in result["screens"] if s["found_by"] == "agent"))
         return 0
-    (Path(args.results) / "map-stats.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_json_atomic(Path(args.results) / "map-stats.json", result)
     by = lambda who: sum(1 for s in result["screens"] if s["found_by"] == who)
     line = f"map stats: {by('robot')} screens by the robot in {result['robot']['seconds']} s, {len(result['blocked'])} forms handed over"
     if result["agent"]:
         a = result["agent"]
         line += f", {by('agent')} more by the agent in {a.get('num_turns')} turns"
-        if isinstance(a.get("total_cost_usd"), (int, float)):
+        if _is_finite_cost(a.get("total_cost_usd")):
             line += f" (${a['total_cost_usd']:.2f})"
     h = result.get("haiku_first")
     if h:
         line += f", after Haiku tried first in {h.get('num_turns')} turns"
-        if isinstance(h.get("total_cost_usd"), (int, float)):
+        if _is_finite_cost(h.get("total_cost_usd")):
             line += f" (${h['total_cost_usd']:.2f})"
     print(line)
     return 0
