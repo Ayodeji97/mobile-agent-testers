@@ -338,6 +338,18 @@ class ReplaySet(unittest.TestCase):
         self.assertNotIn("::warning::", line)
         self.assertIn("stops: ", line)
 
+    def test_unreadable_trace_path_records_not_run_and_continues(self):
+        (self.folder / "anna" / "first.trace.json").unlink()
+        (self.folder / "anna" / "00-bad.trace.json").mkdir()
+        (self.folder / "anna" / "01-good.trace.json").write_text(json.dumps(TRACE), encoding="utf-8")
+        printed, kept = self.run_it(Tools(), "--times", "1")
+        self.assertEqual(len(kept["traces"]), 2)
+        self.assertEqual(kept["traces"][0]["status"], "not_run")
+        self.assertEqual(kept["traces"][0]["sha256"], "")
+        self.assertEqual(kept["traces"][1]["status"], "replayed")
+        self.assertEqual(kept["traces"][1]["id"], TRACE["id"])
+        self.assertIn("could not run", printed)
+
 
 if __name__ == "__main__":
     unittest.main()
