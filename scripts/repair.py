@@ -112,6 +112,25 @@ def read_rule(path):
         return f"Read(/{resolved.as_posix()})"
 
 
+def _parse_agent_output(printed):
+    """Parse `claude -p --output-format json` stdout into its result dict, or None."""
+    raw = (printed or "").strip()
+    output = None
+    if raw:
+        try:
+            output = json.loads(raw)
+        except ValueError:
+            idx = raw.find("{")
+            if idx >= 0:
+                try:
+                    output = json.loads(raw[idx:])
+                except ValueError:
+                    output = None
+    if isinstance(output, list):   # some versions print every message: the result comes last
+        output = next((m for m in reversed(output) if isinstance(m, dict) and m.get("type") == "result"), None)
+    return output if isinstance(output, dict) else None
+
+
 def ask_agent(prompt, env, run, folder, screenshot=None):
     """(proposal or None, cost fields). The agent may only read the attempt's screenshot."""
     allowed = read_rule(screenshot if screenshot is not None else folder / "screen.png")
@@ -119,9 +138,8 @@ def ask_agent(prompt, env, run, folder, screenshot=None):
             "--output-format", "json", "--tools", "Read", "--allowedTools", allowed]
     code, printed = run(args, str(ROOT), env, 600)
     (folder / "agent-output.json").write_text(printed, encoding="utf-8")
-    try:
-        output = json.loads(printed[printed.find("{"):])
-    except ValueError:
+    output = _parse_agent_output(printed)
+    if output is None:
         return None, {"error": f"the agent printed no result (exit {code})"}
     return last_json_object(str(output.get("result", ""))), cost_of(output)
 
@@ -143,8 +161,11 @@ def repair_trace(trace_path, ecr, env, tools, out, attempts, run, replay_once, f
     replay_once(path) -> (outcome, divergences) replays a trace once from a fresh state;
     fresh_start() clears the app before `ecr repair`."""
     trace = json.loads(trace_path.read_text(encoding="utf-8"))
-    name = SAFE.sub("", str(trace.get("id", trace_path.stem)))
+    repairs_root = (out / "repairs").resolve()
+    name = SAFE.sub("", str(trace.get("id") or "")).lstrip(".") or SAFE.sub("", trace_path.stem).lstrip(".") or "trace"
     work = out / "repairs" / name
+    if work.resolve().parent != repairs_root:
+        raise ValueError(f"unsafe trace repair path: {work}")
     work.mkdir(parents=True, exist_ok=True)
     before = oracles_sha256(trace)
     public = {"id": trace.get("id"), "oraclesSha256Before": before, "attempts": []}
