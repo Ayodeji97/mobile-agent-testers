@@ -133,6 +133,47 @@ class ClaudePass(unittest.TestCase):
                 notes = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(notes["sameAs"]["02"], {"key": "anna/results/anna", "nn": "02", "by": "claude"})
 
+    def test_apply_skips_flagged_symlink_trace_notes_without_os_symlink_privilege(self):
+        path = self.root / "lucia/results/lucia/trace.notes.json"
+        secret = '{"TEXT_1": "S3cret-pass"}'
+        path.write_text(secret, encoding="utf-8")
+        run = dashboard.load_run(self.root)
+        real_is_symlink = Path.is_symlink
+
+        def fake_is_symlink(path_self):
+            if "lucia" in path_self.parts and path_self.name == "trace.notes.json":
+                return True
+            return real_is_symlink(path_self)
+
+        with mock.patch.object(Path, "is_symlink", fake_is_symlink):
+            self.assertEqual(merge_screens.apply([self.root], run, [[self.home, self.tablet]]), 0)
+        self.assertEqual(path.read_text(encoding="utf-8"), secret)
+
+    def test_apply_refuses_symlinked_trace_notes(self):
+        folder = self.root / "lucia/results/lucia"
+        params = folder / "trace.params.json"
+        secret = '{"TEXT_1": "S3cret-pass"}'
+        params.write_text(secret, encoding="utf-8")
+        path = folder / "trace.notes.json"
+        try:
+            path.symlink_to(params)
+        except OSError:
+            self.skipTest("symlinks are not permitted in this environment")
+        run = dashboard.load_run(self.root)
+        self.assertEqual(merge_screens.apply([self.root], run, [[self.home, self.tablet]]), 0)
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(params.read_text(encoding="utf-8"), secret)
+        reloaded = dashboard.load_run(self.root)
+        lucia = next(p for p in reloaded["personas"] if p["key"].startswith("lucia/"))
+        self.assertNotIn("S3cret-pass", json.dumps(lucia["notes"]))
+
+    def test_apply_skips_non_regular_trace_notes(self):
+        path = self.root / "lucia/results/lucia/trace.notes.json"
+        path.mkdir()
+        run = dashboard.load_run(self.root)
+        self.assertEqual(merge_screens.apply([self.root], run, [[self.home, self.tablet]]), 0)
+        self.assertTrue(path.is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()
