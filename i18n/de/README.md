@@ -108,8 +108,12 @@ Ein Tester, der einen Bug findet, ist einen Weg gegangen, den kein Skript geschr
 
 Die Traces folgen Explore-Compile-Replay (ECR), meinem offenen Format, das den Pfad eines Agenten in einen [Maestro](https://maestro.dev)-Flow kompiliert. Bisher nur Android. ECR hat ein eigenes Repository und ein Paper, gemessen auf LocalSend mit Traces, die diese Tester aufgezeichnet haben: Keine eingebaute Regression endete grün, und eine Reparatur in einem Schritt wurde für 25 der 26 Traces angenommen, die ein umformulierter Text kaputt gemacht hatte.
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="Explore-Compile-Replay auf GitHub öffnen: Spezifikation und Paper hinter jedem Replay" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">Paper lesen</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">Zitieren (BibTeX)</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">Zitieren (BibTeX)</a></sub>
+</p>
 
 ## Echte Läufe
 

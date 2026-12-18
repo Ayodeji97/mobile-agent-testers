@@ -103,8 +103,12 @@ Claude Haiku부터 OpenRouter, DeepSeek, Kimi, GLM, MiniMax, Qwen까지 Anthropi
 
 트레이스는 에이전트의 경로를 [Maestro](https://maestro.dev) 플로로 컴파일하는 제 오픈 형식인 Explore-Compile-Replay(ECR)를 따릅니다. 현재 Android만 지원합니다. ECR에는 별도의 저장소와 논문이 있으며, 논문은 이 테스터들이 LocalSend에서 기록한 트레이스로 측정했습니다. 주입한 회귀 중 초록색으로 끝난 것은 없었고, 문구가 바뀌어 깨진 26개 트레이스 중 25개에서 한 단계 수리가 승인되었습니다.
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="GitHub에서 Explore-Compile-Replay 열기: 모든 재생 뒤에 있는 사양과 논문" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">논문 읽기</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">인용하기 (BibTeX)</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">인용하기 (BibTeX)</a></sub>
+</p>
 
 ## 실제 실행
 

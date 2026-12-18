@@ -107,8 +107,12 @@ gh workflow run agent-testers.yml -f source_repo=you/app -f app_id=com.you.app \
 
 traces Explore-Compile-Replay (ECR) का पालन करते हैं, मेरा खुला फ़ॉर्मैट जो एजेंट के रास्ते को [Maestro](https://maestro.dev) flow में बदलता है। अभी सिर्फ़ Android। ECR की अपनी repository और एक paper है, जिसे इन्हीं testers के LocalSend पर रिकॉर्ड किए traces पर मापा गया: डाली गई कोई भी regression हरे पर ख़त्म नहीं हुई, और बदले हुए टेक्स्ट से टूटे 26 में से 25 traces के लिए एक-कदम की repair स्वीकार हुई।
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="GitHub पर Explore-Compile-Replay खोलें: हर replay के पीछे का spec और paper" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">paper पढ़ें</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">cite करें (BibTeX)</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">cite करें (BibTeX)</a></sub>
+</p>
 
 ## असली रन
 

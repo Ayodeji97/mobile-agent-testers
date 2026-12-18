@@ -106,8 +106,8 @@ A tester that finds a bug took a path no script would have written. Each Android
 The traces follow Explore-Compile-Replay (ECR), my open format that compiles an agent's path into a [Maestro](https://maestro.dev) flow. Android only for now. ECR has its own repository and a paper, measured on LocalSend with traces these testers recorded: no injected regression ended green, and a one-step repair was accepted for 25 of the 26 traces broken by a reworded text.
 
 <p align="center">
-<a href="https://doi.org/10.5281/zenodo.24565285"><img src="https://img.shields.io/badge/Read_the_paper-Zenodo-18181B?style=for-the-badge" alt="Read the ECR paper on Zenodo"></a>
-<a href="https://github.com/pierridotite/explore-compile-replay"><img src="https://img.shields.io/badge/ECR_repository-GitHub-1F883D?style=for-the-badge&amp;logo=github" alt="Explore the ECR repository on GitHub"></a>
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/paper-button-dark.svg"><img src="assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ecr-repo-button-dark.svg"><img src="assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
 </p>
 
 <details>

@@ -109,8 +109,12 @@ Penguji yang menemukan bug telah menempuh jalur yang tidak akan pernah ditulis o
 
 Trace-trace ini mengikuti Explore-Compile-Replay (ECR), format terbuka saya yang mengompilasi jalur seorang agen menjadi sebuah flow [Maestro](https://maestro.dev). Baru Android untuk saat ini. ECR punya repositori sendiri dan sebuah paper, yang diukur di LocalSend dengan trace yang direkam para tester ini: tidak ada regresi sisipan yang berakhir hijau, dan perbaikan satu langkah diterima untuk 25 dari 26 trace yang rusak karena teks yang diubah kata-katanya.
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="Buka Explore-Compile-Replay di GitHub: spesifikasi dan paper di balik setiap replay" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">Baca paper-nya</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">Kutip (BibTeX)</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">Kutip (BibTeX)</a></sub>
+</p>
 
 ## Sesi nyata
 

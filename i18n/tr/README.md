@@ -114,8 +114,12 @@ Bir hata bulan test eden, hiçbir betiğin yazmayacağı bir yol izlemiştir. He
 
 İzler, bir ajanın yolunu bir [Maestro](https://maestro.dev) akışına derleyen açık formatım Explore-Compile-Replay'i (ECR) izler. Şimdilik yalnızca Android. ECR'nin kendi deposu ve bir makalesi var; makale, bu test ajanlarının LocalSend'de kaydettiği izlerle ölçüm yaptı: eklenen hiçbir gerileme yeşil bitmedi ve yeniden yazılmış bir metin yüzünden bozulan 26 izden 25'i için tek adımlık bir onarım kabul edildi.
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="Explore-Compile-Replay'i GitHub'da aç: her yeniden oynatmanın ardındaki şartname ve makale" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">Makaleyi oku</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">Atıf yap (BibTeX)</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">Atıf yap (BibTeX)</a></sub>
+</p>
 
 ## Gerçek çalıştırmalar
 

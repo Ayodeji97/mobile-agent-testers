@@ -107,8 +107,12 @@ gh workflow run agent-testers.yml -f source_repo=you/app -f app_id=com.you.app \
 
 تتبع الآثار صيغة Explore-Compile-Replay (ECR)، وهي صيغتي المفتوحة التي تحوّل مسار الوكيل إلى تدفّق [Maestro](https://maestro.dev). على Android فقط حاليًا. لـECR مستودعه الخاص وورقة بحثية قاست أداءه على LocalSend بآثار سجّلها هؤلاء المختبرون: لم ينتهِ أي تراجع مُدخَل باللون الأخضر، وقُبل إصلاح من خطوة واحدة لـ25 من أصل 26 أثرًا تعطّلت بسبب نص أُعيدت صياغته.
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="افتح Explore-Compile-Replay على GitHub: المواصفة والورقة البحثية وراء كل إعادة تشغيل" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">اقرأ الورقة</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">استشهد بها (BibTeX)</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">استشهد بها (BibTeX)</a></sub>
+</p>
 
 ## تشغيلات حقيقية
 

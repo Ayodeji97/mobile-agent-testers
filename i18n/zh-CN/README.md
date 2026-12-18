@@ -112,8 +112,12 @@ Maestro、Appium 运行你写好的测试。这些智能体寻找没人想到要
 
 轨迹遵循 Explore-Compile-Replay（ECR），这是我做的开放格式，把智能体的路径编译成 [Maestro](https://maestro.dev) 流程。目前仅支持 Android。ECR 有自己的仓库和一篇论文，论文用这些测试员在 LocalSend 上录下的轨迹做了测量：没有任何注入的回归以通过告终；在 26 份因文案改写而中断的轨迹中，有 25 份接受了只改一步的修复。
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-cta-dark.svg"><img src="../../assets/ecr-cta-light.svg" alt="在 GitHub 上打开 Explore-Compile-Replay：每次回放背后的规范和论文" width="440" height="66"></picture></a><br>
-<sub><a href="https://doi.org/10.5281/zenodo.24565285">阅读论文</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">引用（BibTeX）</a></sub></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/paper-button-dark.svg"><img src="../../assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/ecr-repo-button-dark.svg"><img src="../../assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
+<br>
+<sub><a href="https://github.com/pierridotite/explore-compile-replay#paper">引用（BibTeX）</a></sub>
+</p>
 
 ## 真实运行
 
