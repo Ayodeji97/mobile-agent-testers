@@ -73,15 +73,20 @@ def apply(roots, run, pairs):
     """Writes each pair as a sameAs of the second card's first screenshot. Returns how many were new."""
     groups, written = run["groups"], 0
     for pair in pairs if isinstance(pairs, list) else []:
-        if not (isinstance(pair, list) and len(pair) == 2 and all(g in groups for g in pair) and pair[0] != pair[1]):
+        if not (isinstance(pair, list) and len(pair) == 2
+                and all(isinstance(g, str) and g in groups for g in pair) and pair[0] != pair[1]):
             continue
         to, moved = groups[pair[0]]["members"][0], groups[pair[1]]["members"][0]
         folder = dashboard.locate(roots, moved["key"])
         if not folder:
             continue
         path = folder / "trace.notes.json"
-        notes = dashboard.read_json(path) or {"schema": dashboard.NOTES_SCHEMA, "screens": {}}
-        same = notes.setdefault("sameAs", {})
+        raw = dashboard.read_json(path)
+        notes = raw if isinstance(raw, dict) and raw else {"schema": dashboard.NOTES_SCHEMA, "screens": {}}
+        same = notes.get("sameAs")
+        if not isinstance(same, dict):
+            same = {}
+            notes["sameAs"] = same
         if moved["nn"] in same:   # a merge made by hand stays
             continue
         same[moved["nn"]] = {"key": to["key"], "nn": to["nn"], "by": "claude"}
