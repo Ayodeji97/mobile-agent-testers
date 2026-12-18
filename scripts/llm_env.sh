@@ -10,8 +10,14 @@
 #   the 1-hour one costs 2x the input price to write, the 5-minute one 1.25x
 # - each request carries only the built-in tools the agents may use (AGENT_TOOLS),
 #   not the dozen others Claude Code would describe on every turn
+# - each request carries our own short system prompt (SYSTEM_PROMPT.md), not the
+#   one Claude Code writes for coding work: the brief holds the mission
 export FORCE_PROMPT_CACHING_5M="${FORCE_PROMPT_CACHING_5M:-1}"
 AGENT_TOOLS="${AGENT_TOOLS:-Bash,Read,Write,Edit}"
+# shellcheck disable=SC2034  # read by the scripts that source this file, not used here
+AGENT_SYSTEM_PROMPT=$(cat "$(dirname "${BASH_SOURCE[0]}")/../SYSTEM_PROMPT.md") \
+  || { echo "SYSTEM_PROMPT.md is missing next to scripts/" >&2; return 1; }
+
 if [ -n "${LLM_BASE_URL:-}" ]; then
   if [ -z "${LLM_API_KEY:-}" ]; then
     echo "llm_base_url is set, but the LLM_API_KEY secret is empty" >&2

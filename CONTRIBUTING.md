@@ -16,7 +16,7 @@ The README exists in seven languages (translations in [i18n/](i18n/)). Change th
 
 ### Other agent CLIs (OpenCode, Codex CLI, Gemini CLI, Goose...)
 
-The agent is one command per platform: the `claude -p` call in [scripts/ios/run_agent.sh](scripts/ios/run_agent.sh) and [scripts/android/run_agent.sh](scripts/android/run_agent.sh). Everything else is plain: the tools are scripts (`screen.py`, `gesture.sh` or `adb`, `type.py`) and the mission is a Markdown brief ([AGENT_BRIEF.md](AGENT_BRIEF.md), or a file of [briefs/](briefs/)).
+The agent is one command per platform: the `claude -p` call in [scripts/ios/run_agent.sh](scripts/ios/run_agent.sh) and [scripts/android/run_agent.sh](scripts/android/run_agent.sh). Everything else is plain: the tools are scripts (`screen.py`, `gesture.sh` or `adb`, `type.py`) and the mission is a Markdown brief ([AGENT_BRIEF.md](AGENT_BRIEF.md), or a file of [briefs/](briefs/)). The agent's own instructions are [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md), passed with `--system-prompt`: it replaces Claude Code's default one, which is written for coding work, so keep it short (it is sent on every turn) and leave the mission in the brief.
 
 A good shape: an `agent` input in [.github/workflows/agent-testers.yml](.github/workflows/agent-testers.yml) (default: Claude Code), and one sourced script that builds the command for each CLI, next to [scripts/llm_env.sh](scripts/llm_env.sh).
 

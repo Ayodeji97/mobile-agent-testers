@@ -169,6 +169,7 @@ class RunAgentToolScope(unittest.TestCase):
             (work / "scripts" / "web").mkdir(parents=True)
             shutil.copy(ROOT / "scripts" / "llm_env.sh", work / "scripts" / "llm_env.sh")
             shutil.copy(ROOT / "scripts" / "web" / "run_agent.sh", work / "scripts" / "web" / "run_agent.sh")
+            shutil.copy(ROOT / "SYSTEM_PROMPT.md", work / "SYSTEM_PROMPT.md")   # read by llm_env.sh
 
             args_file = work / "claude-args.txt"
             pid_file = work / "browser.pid"
@@ -226,6 +227,9 @@ class RunAgentToolScope(unittest.TestCase):
             read_rules = [rule for rule in allowed if rule.startswith("Read(")]
             self.assertEqual(read_rules, EXPECTED_READ_RULES)
             self.assertIn("Edit(./results/**)", allowed)
+            # the short system prompt of issue #43 reaches the CLI, not Claude Code's default
+            self.assertIn("--system-prompt", argv)
+            self.assertIn("You are a mobile QA tester", args_file.read_text(encoding="utf-8"))
 
     def test_all_platforms_share_the_same_read_rules(self):
         for rel in ("scripts/android/run_agent.sh", "scripts/ios/run_agent.sh", "scripts/web/run_agent.sh"):
