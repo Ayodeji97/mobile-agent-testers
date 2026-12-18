@@ -162,7 +162,7 @@ def _safe_token(value):
 
 def line_of(entry):
     """One public line for a trace: counts, a hash, words of the trace format. No text of the app."""
-    name = re.sub(r"[^\w.-]", "", str(entry.get("id", ""))) or entry["sha256"][:12]
+    name = re.sub(r"[^\w.-]", "", str(entry.get("id", ""))) or entry.get("sha256", "")[:12] or "unknown"
     if entry["status"] != "replayed":
         return f"{name}: " + {"invalid": "not replayed, Explore-Compile-Replay does not accept the trace",
                               "timeout": "stopped, it took too long", "not_run": "could not run"}[entry["status"]] + " (replays.txt in the results)"
@@ -206,7 +206,7 @@ def details_of(entry, most=10):
     """One public line for each replay that does not give what the trace recorded: where it stopped, and what the phone showed then."""
     if entry.get("status") != "replayed":
         return []
-    name = re.sub(r"[^\w.-]", "", str(entry.get("id", ""))) or entry["sha256"][:12]
+    name = re.sub(r"[^\w.-]", "", str(entry.get("id", ""))) or entry.get("sha256", "")[:12] or "unknown"
     odd = [r for r in entry["replays"] if r["outcome"] != entry.get("recorded")]
     lines = []
     for r in odd[:most]:
@@ -299,7 +299,11 @@ def main(argv=None, run=ecr_replay.run_tool):
         try:
             entry, said = replay_trace(trace_path, Path(args.ecr), env, out, times, closed_group, run)
         except (OSError, ValueError, AttributeError, TypeError) as error:
-            entry, said = {"file": str(trace_path), "sha256": sha256(trace_path), "status": "not_run"}, f"{type(error).__name__}: {error}\n"
+            try:
+                digest = sha256(trace_path)
+            except OSError:
+                digest = ""
+            entry, said = {"file": str(trace_path), "sha256": digest, "status": "not_run"}, f"{type(error).__name__}: {error}\n"
         result["traces"].append(entry)
         printed.append(said)
         print(f"replays: {line_of(entry)}")
