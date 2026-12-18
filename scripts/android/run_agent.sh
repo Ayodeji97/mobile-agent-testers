@@ -121,11 +121,16 @@ export ECR_REAL_ADB
 ALLOWED="Bash(adb:*),Bash(python3 scripts/android/screen.py:*),Bash(python3 scripts/android/type.py:*),Bash(sleep:*),Bash(ls:*),Bash(mkdir:*),Read(AGENT_BRIEF.md),Read(briefs/**),Read(personas.json),Read(bug_report.md),Read(results/**),Write(./results/**),Edit(./results/**)"
 SETTINGS="Device: ${DEVICE}, font scale x${FONT_SCALE:-1.0}, theme ${THEME:-light}${A11Y}, language $LOCALE."
 CODE=0
-# One agent: agent_run <model> <max turns> <prompt>. Claude Code, or Codex CLI with model codex:<model>
-# (scripts/llm_env.sh sets AGENT_CLI): scripts/codex_agent.py gives Codex the same commands and files.
+# One agent: agent_run <model> <max turns> <prompt>. Claude Code, Codex CLI with model codex:<model> or
+# OpenCode with model opencode:<provider>/<model> (scripts/llm_env.sh sets AGENT_CLI):
+# scripts/codex_agent.py and scripts/opencode_agent.py give them the same commands and files.
 agent_run() {
   if [ "${AGENT_CLI:-claude}" = codex ]; then
     PATH="$PWD/scripts/android/shim:$PATH" python3 scripts/codex_agent.py --model "${CODEX_MODEL:-}" --max-turns "$2" \
+      --allowed "$ALLOWED" --events results/agent-events.jsonl --prompt "$3" \
+      > results/agent-output.json 2> results/agent-errors.txt
+  elif [ "${AGENT_CLI:-claude}" = opencode ]; then
+    PATH="$PWD/scripts/android/shim:$PATH" python3 scripts/opencode_agent.py --model "$OPENCODE_MODEL" --max-turns "$2" \
       --allowed "$ALLOWED" --events results/agent-events.jsonl --prompt "$3" \
       > results/agent-output.json 2> results/agent-errors.txt
   else
@@ -155,8 +160,8 @@ case "${MAP:-none}" in
       AGENT_DIR="results/$PERSONA/agent"
       # robot+haiku: Haiku tries the forms first; the model input (Sonnet by default) is
       # called only when Haiku opened no screen the robot had not found
-      # (with Codex, no Haiku step: the model input does it all)
-      if [ "$MAP" = robot+haiku ] && [ -z "${LLM_BASE_URL:-}" ] && [ "${MODEL:-sonnet}" != haiku ] && [ "${AGENT_CLI:-claude}" != codex ]; then
+      # (with Codex or OpenCode, no Haiku step: the model input does it all)
+      if [ "$MAP" = robot+haiku ] && [ -z "${LLM_BASE_URL:-}" ] && [ "${MODEL:-sonnet}" != haiku ] && [ "${AGENT_CLI:-claude}" = claude ]; then
         map_agent haiku "$AGENT_DIR"
         NEW=$(python3 scripts/map_stats.py "results/$PERSONA" --agent-output results/agent-output.json --new-by-agent 2>/dev/null || echo 0)
         if [ "${NEW:-0}" -gt 0 ]; then

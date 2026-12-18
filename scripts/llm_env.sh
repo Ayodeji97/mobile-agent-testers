@@ -37,6 +37,28 @@ case "${MODEL:-}" in
     fi
     echo "Agent: Codex CLI, model ${CODEX_MODEL:-the default of Codex}"
     return 0 ;;
+  # model opencode:<provider>/<model>: OpenCode runs the testers (scripts/opencode_agent.py, with the
+  # same command list as Claude), on the LLM_API_KEY secret. A local run with no key uses your OpenCode sign-in.
+  opencode | opencode:*)
+    AGENT_CLI=opencode
+    OPENCODE_MODEL=${MODEL#opencode}; OPENCODE_MODEL=${OPENCODE_MODEL#:}
+    # shellcheck disable=SC2034  # read by the scripts that source this file
+    export AGENT_CLI OPENCODE_MODEL
+    case "$OPENCODE_MODEL" in
+      ?*/?*) ;;
+      *) echo "model ${MODEL} runs OpenCode: write opencode:<provider>/<model>, for example opencode:openrouter/<model>" >&2
+         return 1 ;;
+    esac
+    if [ -n "${LLM_BASE_URL:-}" ]; then
+      echo "model ${MODEL} runs OpenCode: leave llm_base_url empty" >&2
+      return 1
+    fi
+    if [ -z "${LLM_API_KEY:-}" ] && [ "${GITHUB_ACTIONS:-}" = true ]; then
+      echo "model ${MODEL} runs OpenCode, but the LLM_API_KEY secret is empty" >&2
+      return 1
+    fi
+    echo "Agent: OpenCode, model ${OPENCODE_MODEL}"
+    return 0 ;;
 esac
 export AGENT_CLI
 

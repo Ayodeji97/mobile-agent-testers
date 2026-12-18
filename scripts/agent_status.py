@@ -15,10 +15,11 @@ import json, os, re, sys
 PATTERNS = [
     ("usage_limit", r"hit your (?:[\w-]+ )?limit|usage limit|limit reached|weekly limit"),
     ("auth", r"invalid api key|authentication_error|oauth token|please run /login|api error: 401|"
-             r"invalid bearer token|not logged in|incorrect api key|invalid_api_key|401 unauthorized"),
-    ("credit", r"credit balance is too low|insufficient[_ ](?:credit|balance|quota)|billing"),
-    ("rate_limit", r"rate_limit_error|rate_limit_exceeded|api error: 429|too many requests"),
-    ("overloaded", r"overloaded_error|api error: 529|overloaded"),
+             r"invalid bearer token|not logged in|incorrect api key|invalid_api_key|401 unauthorized|"
+             r"provider\.auth|http 401"),
+    ("credit", r"credit balance is too low|insufficient[_ ](?:credit|balance|quota)|billing|http 402"),
+    ("rate_limit", r"rate_limit_error|rate_limit_exceeded|api error: 429|too many requests|http 429"),
+    ("overloaded", r"overloaded_error|api error: 529|overloaded|http 529"),
 ]
 PROBLEMS = {
     "usage_limit": ("warning", "stopped on a Claude usage limit",
@@ -34,7 +35,7 @@ PROBLEMS = {
     "overloaded": ("warning", "stopped because the model API was overloaded",
                    "The API answered 529 for too long. Run it again later."),
     "no_output": ("error", "produced no output",
-                  "Claude Code wrote no result: see results/agent-errors.txt in the decrypted results."),
+                  "The agent wrote no result: see results/agent-errors.txt in the decrypted results."),
     "error": ("warning", "stopped on an error",
               "See results/agent-output.json in the decrypted results."),
 }
@@ -89,7 +90,7 @@ def describe(status, details):
 def secret_name():
     if os.environ.get("AGENT_CLI") == "codex":
         return "OPENAI_API_KEY"
-    if os.environ.get("LLM_BASE_URL"):
+    if os.environ.get("LLM_BASE_URL") or os.environ.get("AGENT_CLI") == "opencode":
         return "LLM_API_KEY"
     if os.environ.get("ANTHROPIC_API_KEY"):
         return "ANTHROPIC_API_KEY"
@@ -107,6 +108,8 @@ def main(argv):
         return status
     if status in PROBLEMS:
         level, title, hint = PROBLEMS[status]
+        if status == "credit" and os.environ.get("AGENT_CLI") in ("codex", "opencode"):   # no Claude token there
+            hint = "The API account of the {secret} secret has no credit left: add some."
         print(f"::{level} title={persona} {title}::{hint.format(secret=secret_name())}")
     else:
         print(line)

@@ -134,8 +134,9 @@ def _parse_agent_output(printed):
 def ask_agent(prompt, env, run, folder, screenshot=None):
     """(proposal or None, cost fields). The agent may only read the attempt's screenshot."""
     allowed = read_rule(screenshot if screenshot is not None else folder / "screen.png")
-    if (env.get("MODEL") or "").split(":")[0] == "codex":   # repair runs on Claude Code only (#14)
-        return None, {"error": "repair needs a Claude model: model codex runs the testers only"}
+    cli = (env.get("MODEL") or "").split(":")[0]
+    if cli in ("codex", "opencode"):   # repair runs on Claude Code only (#14)
+        return None, {"error": f"repair needs a Claude model: model {cli} runs the testers only"}
     args = ["claude", "-p", prompt, "--model", env.get("MODEL") or "sonnet", "--max-turns", "6",
             "--output-format", "json", "--tools", "Read", "--allowedTools", allowed]
     code, printed = run(args, str(ROOT), env, 600)

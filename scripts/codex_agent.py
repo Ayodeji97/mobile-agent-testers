@@ -58,10 +58,11 @@ CODEX_NOTE = ("Codex CLI runs this tester, not Claude Code: there is no Read, Wr
 TOOL_ITEMS = {"command_execution", "file_change", "mcp_tool_call", "web_search", "image_view", "collab_tool_call"}
 
 
-def grants(allowed, root=None):
+def grants(allowed, root=None, skip=SANDBOXED, who="codex_agent"):
     """(command prefixes, read paths, write paths) from a Claude Code --allowedTools string.
 
-    A repository file in a command prefix (scripts/android/screen.py) gets its full path under root."""
+    A repository file in a command prefix (scripts/android/screen.py) gets its full path under root.
+    The `skip` commands are left out (here: Codex's sandbox runs them already)."""
     root = Path(root or Path.cwd()).resolve()
     commands, reads, writes = [], [], []
     for kind, arg in re.findall(r"(Bash|Read|Write|Edit)\(([^)]*)\)", allowed or ""):
@@ -69,20 +70,20 @@ def grants(allowed, root=None):
             try:
                 prefix = shlex.split(arg[:-2] if arg.endswith(":*") else arg)
             except ValueError:
-                raise SystemExit(f"codex_agent: cannot read the command grant Bash({arg})")
+                raise SystemExit(f"{who}: cannot read the command grant Bash({arg})")
             # never a relative path: the agent could write that file under its own folder and run it
             resolved_prefix = []
             for t in prefix:
                 if "/" in t:
                     if ".." in Path(t).parts or t.startswith("~"):
-                        raise SystemExit(f"codex_agent: refusing the command grant Bash({arg}): path outside repo")
+                        raise SystemExit(f"{who}: refusing the command grant Bash({arg}): path outside repo")
                     if not t.startswith("/"):
                         resolved = (root / t).resolve()
                         if not resolved.is_relative_to(root):
-                            raise SystemExit(f"codex_agent: refusing the command grant Bash({arg}): path outside repo")
+                            raise SystemExit(f"{who}: refusing the command grant Bash({arg}): path outside repo")
                         t = str(resolved)
                 resolved_prefix.append(t)
-            if resolved_prefix and resolved_prefix[0] not in SANDBOXED and resolved_prefix not in commands:
+            if resolved_prefix and resolved_prefix[0] not in skip and resolved_prefix not in commands:
                 commands.append(resolved_prefix)
             continue
         path = arg[2:] if arg.startswith("./") else arg
@@ -92,7 +93,7 @@ def grants(allowed, root=None):
         if (not path or not parts or path.startswith(("/", "~")) or Path(path).is_absolute()
                 or ".." in parts or "*" in path
                 or resolved == root or not resolved.is_relative_to(root)):
-            raise SystemExit(f"codex_agent: refusing the path grant {kind}({arg}): only plain repo paths")
+            raise SystemExit(f"{who}: refusing the path grant {kind}({arg}): only plain repo paths")
         target = reads if kind == "Read" else writes
         if path not in target:
             target.append(path)

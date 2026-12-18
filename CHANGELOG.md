@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **OpenCode for the Android testers** (#14): `-f model=opencode:<provider>/<model>` runs the agents on OpenCode and any model it supports, with the key in the `LLM_API_KEY` secret. [scripts/opencode_agent.py](scripts/opencode_agent.py) turns the same allowed-tools list into OpenCode's permission rules: the brief's commands by their full path, reads of the brief's files, writes under `results/`, no redirection, `$` or chained command, and only the adb commands that act on the phone. The key goes to OpenCode in a file, not in an environment. Its result line has the shape of Claude Code's. The workflow installs OpenCode 2.6.4 from its release, checked by SHA-256: [docs/cheaper-models.md](docs/cheaper-models.md#opencode-instead-of-claude-code-android).
+
 ## 0.3.1 (18 December 2026)
 
 Small fixes on untrusted files, and a lighter source archive for the Claude plugin directory.
