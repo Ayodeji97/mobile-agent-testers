@@ -1,11 +1,16 @@
 """scripts/request_size.py, offline: a stand-in `claude` sends a request to the script's stand-in API."""
+import http.server
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -168,6 +173,93 @@ class RequestSize(unittest.TestCase):
         run.write_text(json.dumps([{"type": "system"}, {"type": "result", "num_turns": 2,
                                                         "usage": {"input_tokens": 10, "cache_read_input_tokens": 90}}]))
         self.assertEqual(request_size.run_tokens(run), (2, 100))
+
+
+class RequestSizeGuards(unittest.TestCase):
+    def test_agent_settings_passes_llm_env_as_positional_arg(self):
+        tricky_root = Path('/tmp/repo$(touch pwned)"`id`')
+        fake_result = subprocess.CompletedProcess(["bash"], 0, stdout="Bash\0You are helpful.", stderr="")
+        with mock.patch.object(request_size, "ROOT", tricky_root), \
+             mock.patch.object(request_size.subprocess, "run", return_value=fake_result) as mock_run:
+            tools, prompt = request_size.agent_settings()
+        self.assertEqual((tools, prompt), ("Bash", "You are helpful."))
+        cmd = mock_run.call_args[0][0]
+        self.assertEqual(cmd[:2], ["bash", "-c"])
+        self.assertIn('"$1"', cmd[2])
+        self.assertNotIn("$(touch pwned)", cmd[2])
+        self.assertEqual(cmd[3], "_")
+        self.assertEqual(cmd[4], str(tricky_root / "scripts/llm_env.sh"))
+
+    def test_parts_handles_none_and_non_dict_entries(self):
+        for non_dict in ([], "x", None, 42):
+            self.assertEqual(request_size.parts(non_dict, "my sys"), [])
+
+        body = {
+            "system": [None, 42, "raw", {"type": "text", "text": None}, {"type": "text", "text": "my sys"}],
+            "tools": [None, "bad", {"name": "Bash", "description": "run"}],
+            "messages": [
+                None,
+                "bad",
+                {
+                    "role": "user",
+                    "content": [
+                        None,
+                        123,
+                        {"type": "text", "text": None},
+                        {"type": "text", "text": request_size.PROMPT},
+                    ],
+                },
+            ],
+        }
+        rows = request_size.parts(body, "my sys")
+        by_part = {name: (owner, chars) for name, owner, chars in rows}
+        self.assertEqual(by_part["system: SYSTEM_PROMPT.md"], ("ours", len("my sys")))
+        self.assertEqual(by_part["tool: Bash"][0], "claude_code")
+        self.assertEqual(by_part["message: the opening prompt"], ("ours", len(request_size.PROMPT)))
+
+        malformed = {"system": 123, "tools": "bad", "messages": {"not": "a list"}}
+        self.assertEqual(request_size.parts(malformed, "my sys"), [])
+
+    def test_run_tokens_rejects_booleans(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "agent-output.json"
+            cases = [
+                {"num_turns": True, "usage": {"input_tokens": 10}},
+                {"num_turns": 2, "usage": {"input_tokens": True}},
+                {"num_turns": 2, "usage": {"input_tokens": 10, "cache_read_input_tokens": False}},
+                {"num_turns": 2, "usage": {"input_tokens": 10, "cache_creation_input_tokens": True}},
+                {"num_turns": True, "usage": {"input_tokens": True}},
+            ]
+            for payload in cases:
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                self.assertIsNone(request_size.run_tokens(path), f"expected None for {payload!r}")
+
+    def test_stub_do_post_handles_non_dict_json_and_bad_content_length(self):
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), request_size.Stub)
+        server.requests = []
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/v1/messages"
+            for payload in (b"[]", b'"hello"', b"123"):
+                req = urllib.request.Request(url, data=payload, headers={"content-type": "application/json"})
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    reply = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(reply["model"], "stub")
+                self.assertEqual(server.requests[-1], ("/v1/messages", {}))
+
+            for bad_len in ("not-a-number", "-5"):
+                with socket.create_connection(("127.0.0.1", server.server_port), timeout=5) as sock:
+                    sock.sendall(
+                        f"POST /v1/messages HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {bad_len}\r\n"
+                        f"Connection: close\r\n\r\n".encode("ascii")
+                    )
+                    response = sock.recv(4096)
+                self.assertTrue(response.startswith(b"HTTP/1.0 200 OK"), response)
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":
