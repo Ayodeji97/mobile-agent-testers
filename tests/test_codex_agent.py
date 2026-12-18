@@ -283,17 +283,74 @@ class ModelInput(unittest.TestCase):
         self.assertEqual(ANDROID.count("claude -p"), 1)
         self.assertEqual(ANDROID.count("agent_run \""), 2)
 
-    def test_ios_and_web_refuse_codex_for_now(self):
-        for platform in ("ios", "web"):
-            text = (ROOT / f"scripts/{platform}/run_agent.sh").read_text(encoding="utf-8")
-            guard = text.index('if [ "$AGENT_CLI" = codex ]; then')
-            self.assertLess(guard, text.index("claude -p"), platform)
+    def test_ios_refuses_codex_for_now(self):
+        text = (ROOT / "scripts/ios/run_agent.sh").read_text(encoding="utf-8")
+        guard = text.index('if [ "$AGENT_CLI" = codex ]; then')
+        self.assertLess(guard, text.index("claude -p"))
+
+    def test_web_gives_both_clis_the_same_allowed_list(self):
+        web = (ROOT / "scripts/web/run_agent.sh").read_text(encoding="utf-8")
+        self.assertEqual(web.count('--allowedTools "$ALLOWED"'), 1)
+        self.assertEqual(web.count('--allowed "$ALLOWED"'), 1)
+        self.assertEqual(web.count("claude -p"), 1)
+
+
+class WebRun(unittest.TestCase):
+    """scripts/web/run_agent.sh with model codex:<model>: a stand-in browser and a stand-in codex."""
+
+    def test_web_runs_codex_with_its_tools_by_full_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            work, bin_dir = tmp / "work", tmp / "bin"
+            bin_dir.mkdir()
+            for rel in ("scripts/llm_env.sh", "scripts/web/run_agent.sh", "scripts/codex_agent.py",
+                        "scripts/agent_status.py", "scripts/web/gesture.sh", "scripts/web/screen.py",
+                        "scripts/web/type.py", "SYSTEM_PROMPT.md"):
+                (work / rel).parent.mkdir(parents=True, exist_ok=True)
+                (work / rel).write_bytes((ROOT / rel).read_bytes())
+            # the browser is faked, every other python3 call is the real one
+            (bin_dir / "python3").write_text(
+                "#!/usr/bin/env bash\n"
+                'if [ "${1:-}" = scripts/web/browser.py ]; then\n'
+                '  case "${2:-}" in serve) echo $$ > "$FAKE_DIR/browser.pid"; exec sleep 30 ;;\n'
+                '    stop) kill "$(cat "$FAKE_DIR/browser.pid")" 2>/dev/null; exit 0 ;; *) exit 0 ;; esac\n'
+                "fi\n"
+                f'exec "{sys.executable}" "$@"\n')
+            (bin_dir / "python3").chmod(0o755)
+            (bin_dir / "codex").write_text(FAKE_CODEX)
+            (bin_dir / "codex").chmod(0o755)
+            (tmp / "scenario").write_text(FINISHED)
+            clean = {k: v for k, v in os.environ.items()
+                     if not k.startswith(("OPENAI_", "CODEX_", "ANTHROPIC_", "CLAUDE_", "LLM_", "GITHUB_", "AGENT_"))
+                     and k != "MODEL"}
+            env = {**clean, "PATH": f"{bin_dir}:{os.environ['PATH']}", "FAKE_DIR": str(tmp),
+                   "MODEL": "codex:gpt-test", "OPENAI_API_KEY": "sk-web", "WEB_URL": "http://127.0.0.1:1/",
+                   "PERSONA": "anna", "BRIEF": "AGENT_BRIEF.md", "DEVICE": "Small phone", "LOCALE": "en-GB",
+                   "WEB_PORT": "1", "RUNNER_TEMP": str(tmp)}
+            out = subprocess.run(["bash", "scripts/web/run_agent.sh"], cwd=work, env=env,
+                                 capture_output=True, text=True, timeout=120)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertIn("anna: finished (3 turns)", out.stdout)
+            seen = json.loads((tmp / "seen.json").read_text())
+            root = work.resolve()
+            rules = seen["files"][os.path.join("rules", "agent.rules")]
+            for line in (f'["bash", "{root}/scripts/web/gesture.sh"]', f'["python3", "{root}/scripts/web/screen.py"]',
+                         f'["python3", "{root}/scripts/web/type.py"]'):
+                self.assertIn(f"prefix_rule(pattern={line}, decision=\"allow\")", rules)
+            self.assertNotIn('"sleep"', rules)
+            self.assertEqual(seen["argv"][seen["argv"].index("--cd") + 1], str(root / "results"))
+            self.assertIn("PLATFORM=web URL=http://127.0.0.1:1/", seen["argv"][-1])
+            self.assertEqual(seen["env"]["CODEX_API_KEY"], "sk-web")
+            self.assertIn('model = "gpt-test"', seen["files"]["config.toml"])
+            result = json.loads((work / "results/agent-output.json").read_text())
+            self.assertEqual((result["agent"], result["subtype"]), ("codex", "success"))
 
     def test_workflow_installs_codex_only_when_chosen(self):
         wf = (ROOT / ".github/workflows/agent-testers.yml").read_text(encoding="utf-8")
         self.assertIn("if: startsWith(inputs.model, 'codex')", wf)
         self.assertRegex(wf, r"npm install -g --silent @openai/codex@\d+\.\d+\.\d+")
-        self.assertIn("OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') &&", wf)
+        self.assertEqual(wf.count("if: startsWith(inputs.model, 'codex')"), 2)   # Android and web
+        self.assertEqual(wf.count("OPENAI_API_KEY: ${{ startsWith(inputs.model, 'codex') &&"), 2)
 
 
 class Repair(unittest.TestCase):
