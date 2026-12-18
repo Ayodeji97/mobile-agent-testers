@@ -48,7 +48,8 @@ def findings_kept(data):
     if not isinstance(data, dict):
         return None
     kept = {k: data[k] for k in ("mode", "robot", "score") if k in data}
-    kept["issues"] = [{k: i[k] for k in ISSUE_KEYS if k in i} for i in data.get("issues", []) if isinstance(i, dict)]
+    raw_issues = data.get("issues")
+    kept["issues"] = [{k: i[k] for k in ISSUE_KEYS if k in i} for i in raw_issues if isinstance(i, dict)] if isinstance(raw_issues, list) else []
     if isinstance(data.get("screens_found"), list):
         kept["screens_found"] = [{k: s[k] for k in ("name", "screens", "path") if k in s}
                                  for s in data["screens_found"] if isinstance(s, dict)]

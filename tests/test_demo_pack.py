@@ -146,6 +146,28 @@ class DemoPackTest(unittest.TestCase):
             (run / "linked-dir").symlink_to(outside)
             self.assertIsNone(demo_pack._regular_under(run, run / "linked-dir" / "trace.json"))
 
+    def test_findings_kept_handles_null_and_non_list_issues(self):
+        self.assertEqual(demo_pack.findings_kept({"score": 7, "issues": None}),
+                         {"score": 7, "issues": []})
+        self.assertEqual(demo_pack.findings_kept({"issues": 123}),
+                         {"issues": []})
+        self.assertEqual(demo_pack.findings_kept({"issues": "not-a-list"}),
+                         {"issues": []})
+
+    def test_pack_handles_null_issues_in_findings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            run = base / "run"
+            tester = run / "android-anna" / "results" / "anna"
+            tester.mkdir(parents=True)
+            (tester / "trace.json").write_text('{"schema": "ecr.trace/0", "steps": []}', encoding="utf-8")
+            (tester / "findings.json").write_text(json.dumps({"score": 7, "issues": None}), encoding="utf-8")
+
+            out = base / "demo-data"
+            self.assertEqual(demo_pack.pack([run], out, "https://github.com/localsend/localsend"), 1)
+            kept = out / "android-anna" / "results" / "anna" / "findings.json"
+            self.assertEqual(json.loads(kept.read_text(encoding="utf-8")), {"score": 7, "issues": []})
+
 
 if __name__ == "__main__":
     unittest.main()
