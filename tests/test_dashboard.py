@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -320,6 +321,76 @@ class Server(unittest.TestCase):
         code, _ = self.post(f"/api/trace?persona={key}", edited)
         self.assertEqual(code, 200)
         self.assertFalse(victim.exists())
+
+    def test_notes_post_does_not_overwrite_preplanted_tmp_sentinel(self):
+        key = "android-anna/results/anna"
+        sentinel = self.anna / ".trace.notes.json.tmp"
+        sentinel.write_text("SENTINEL-DO-NOT-OVERWRITE", encoding="utf-8")
+        notes = {"screens": {"01": [{"id": "c1", "text": "Check", "at": "2026-11-25T12:00:00Z", "resolved": False}]}, "steps": {}}
+        self.assertEqual(self.post(f"/api/notes?persona={key}", notes)[0], 200)
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "SENTINEL-DO-NOT-OVERWRITE")
+        saved = json.loads((self.anna / "trace.notes.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["screens"]["01"][0]["text"], "Check")
+
+
+class WriteAtomic(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder, True)
+
+    def test_preplanted_predictable_tmp_file_is_not_overwritten_and_uses_unique_temp_file(self):
+        target = self.folder / "trace.notes.json"
+        predictable = self.folder / ".trace.notes.json.tmp"
+        predictable.write_text("SENTINEL-DO-NOT-OVERWRITE", encoding="utf-8")
+
+        replaced = []
+        real_replace = dashboard.os.replace
+
+        def record_replace(src, dst):
+            replaced.append((Path(src), Path(dst)))
+            return real_replace(src, dst)
+
+        with mock.patch.object(dashboard.tempfile, "NamedTemporaryFile", wraps=tempfile.NamedTemporaryFile) as ntf, \
+                mock.patch.object(dashboard.os, "replace", side_effect=record_replace):
+            dashboard.write_atomic(target, {"ok": True})
+
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"ok": True})
+        self.assertEqual(predictable.read_text(encoding="utf-8"), "SENTINEL-DO-NOT-OVERWRITE")
+        ntf.assert_called_once()
+        _, kwargs = ntf.call_args
+        self.assertEqual(kwargs.get("dir"), self.folder)
+        self.assertEqual(kwargs.get("prefix"), ".trace.notes.json.")
+        self.assertEqual(kwargs.get("suffix"), ".tmp")
+        self.assertIs(kwargs.get("delete"), False)
+        self.assertEqual(len(replaced), 1)
+        src, dst = replaced[0]
+        self.assertEqual(dst, target)
+        self.assertEqual(src.parent, self.folder)
+        self.assertNotEqual(src, predictable)
+
+    def test_preplanted_predictable_tmp_symlink_does_not_overwrite_outside_target(self):
+        outside_dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside_dir, True)
+        victim = outside_dir / "victim.txt"
+        victim.write_text("ORIGINAL-OUTSIDE", encoding="utf-8")
+        predictable = self.folder / ".trace.notes.json.tmp"
+        try:
+            predictable.symlink_to(victim)
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+
+        target = self.folder / "trace.notes.json"
+        dashboard.write_atomic(target, {"ok": True})
+        self.assertEqual(victim.read_text(encoding="utf-8"), "ORIGINAL-OUTSIDE")
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"ok": True})
+
+    def test_cleanup_removes_temp_file_on_replace_failure(self):
+        target = self.folder / "trace.notes.json"
+        with mock.patch.object(dashboard.os, "replace", side_effect=OSError("simulated failure")):
+            with self.assertRaises(OSError):
+                dashboard.write_atomic(target, {"ok": True})
+        self.assertFalse(target.exists())
+        self.assertEqual(list(self.folder.iterdir()), [])
 
 
 if __name__ == "__main__":
