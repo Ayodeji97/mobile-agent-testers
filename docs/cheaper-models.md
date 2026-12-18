@@ -42,6 +42,33 @@ With `llm_base_url` set, [scripts/llm_env.sh](../scripts/llm_env.sh) sends every
 
 Then open that persona's screenshots and report. Did it see the screen? Did it get past the onboarding? Are the findings real? Claude Code is built and tested with Claude models, and OpenRouter's own guide warns that other models may not work as well: one may stop early, loop, or fail a tool call. That is a limit of the model, not of your setup.
 
+## Codex CLI instead of Claude Code (Android)
+
+With `-f model=codex:<model>` the Android testers run on [Codex CLI](https://github.com/openai/codex) and an OpenAI model instead of Claude Code. Plain `-f model=codex` uses Codex's default model. iOS and web stay on Claude Code for now and stop with an error if you pick Codex.
+
+1. Add your OpenAI API key as the `OPENAI_API_KEY` secret: `gh secret set OPENAI_API_KEY`. The workflow gives it only to the Android agent step, and only when the model starts with `codex`. [scripts/codex_agent.py](../scripts/codex_agent.py) then hands it to the Codex process alone, as `CODEX_API_KEY`.
+2. Run one persona first and leave `llm_base_url` empty:
+
+```bash
+gh workflow run agent-testers.yml -f model=codex:<an OpenAI model with image input> \
+  -f android_personas=anna -f ios_personas=none
+```
+
+The agent gets the same mission and commands as with Claude Code. [scripts/codex_agent.py](../scripts/codex_agent.py) builds Codex's setup from the same allowed-tools list, in a throwaway `CODEX_HOME`, so no user config, AGENTS.md, plugins, MCP servers or web search are loaded:
+
+- **Allowed commands.** `adb` and the brief's own scripts run outside Codex's sandbox through execpolicy rules. A script is allowed by its full path only. `sleep`, `ls` and `mkdir` stay inside the sandbox.
+- **Everything else** runs in Codex's `workspace-write` sandbox, started in `results/`:
+  - it can write only under `results/`, not in `/tmp`;
+  - it has no network;
+  - it gets no environment variable named like a key, a token or a secret.
+- **Approvals.** The approval policy is `never`: nothing is approved beyond these rules, and `--dangerously-bypass-approvals-and-sandbox` is never used.
+
+One difference with Claude Code: Codex's sandbox cannot limit **reads** to the files the brief names. A command can read the repository and system files. The checkout keeps no token (`persist-credentials: false`) and the keys are not in the commands' environment. Codex's newer permission profiles can limit reads, but in Codex 0.174 to 0.179 a profile also keeps the allowed commands inside the sandbox, where `adb` cannot reach the emulator.
+
+`agent_status.py`, `ecr_trace.py` and `map_stats.py` read the result line `codex_agent.py` writes, which has the same shape as Claude Code's. Codex's own events are kept in `results/agent-events.jsonl`. `map=robot+haiku` skips the Haiku step with Codex, and `repair` stays on Claude models.
+
+For a local run with a ChatGPT sign-in instead of a key, set `CODEX_AUTH_FILE=~/.codex/auth.json`. A copy goes to the throwaway `CODEX_HOME` and is deleted at the end.
+
 ## 3. Spend less with any model
 
 ### Where the money goes

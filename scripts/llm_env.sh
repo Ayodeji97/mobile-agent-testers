@@ -18,6 +18,28 @@ AGENT_TOOLS="${AGENT_TOOLS:-Bash,Read,Write,Edit}"
 AGENT_SYSTEM_PROMPT=$(cat "$(dirname "${BASH_SOURCE[0]}")/../SYSTEM_PROMPT.md") \
   || { echo "SYSTEM_PROMPT.md is missing next to scripts/" >&2; return 1; }
 
+# model codex or codex:<model>: Codex CLI runs the testers instead of Claude Code
+# (scripts/codex_agent.py, with the same command list as Claude), on the OPENAI_API_KEY secret.
+AGENT_CLI=claude
+case "${MODEL:-}" in
+  codex | codex:*)
+    AGENT_CLI=codex
+    CODEX_MODEL=${MODEL#codex}; CODEX_MODEL=${CODEX_MODEL#:}
+    # shellcheck disable=SC2034  # read by the scripts that source this file
+    export AGENT_CLI CODEX_MODEL
+    if [ -n "${LLM_BASE_URL:-}" ]; then
+      echo "model ${MODEL} runs Codex CLI: leave llm_base_url empty" >&2
+      return 1
+    fi
+    if [ -z "${CODEX_API_KEY:-}${OPENAI_API_KEY:-}${CODEX_AUTH_FILE:-}" ]; then
+      echo "model ${MODEL} runs Codex CLI, but the OPENAI_API_KEY secret is empty" >&2
+      return 1
+    fi
+    echo "Agent: Codex CLI, model ${CODEX_MODEL:-the default of Codex}"
+    return 0 ;;
+esac
+export AGENT_CLI
+
 if [ -n "${LLM_BASE_URL:-}" ]; then
   if [ -z "${LLM_API_KEY:-}" ]; then
     echo "llm_base_url is set, but the LLM_API_KEY secret is empty" >&2

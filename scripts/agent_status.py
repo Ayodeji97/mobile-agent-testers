@@ -15,9 +15,9 @@ import json, os, re, sys
 PATTERNS = [
     ("usage_limit", r"hit your (?:[\w-]+ )?limit|usage limit|limit reached|weekly limit"),
     ("auth", r"invalid api key|authentication_error|oauth token|please run /login|api error: 401|"
-             r"invalid bearer token|not logged in"),
+             r"invalid bearer token|not logged in|incorrect api key|invalid_api_key|401 unauthorized"),
     ("credit", r"credit balance is too low|insufficient[_ ](?:credit|balance|quota)|billing"),
-    ("rate_limit", r"rate_limit_error|api error: 429|too many requests"),
+    ("rate_limit", r"rate_limit_error|rate_limit_exceeded|api error: 429|too many requests"),
     ("overloaded", r"overloaded_error|api error: 529|overloaded"),
 ]
 PROBLEMS = {
@@ -86,6 +86,8 @@ def describe(status, details):
 
 
 def secret_name():
+    if os.environ.get("AGENT_CLI") == "codex":
+        return "OPENAI_API_KEY"
     if os.environ.get("LLM_BASE_URL"):
         return "LLM_API_KEY"
     if os.environ.get("ANTHROPIC_API_KEY"):
