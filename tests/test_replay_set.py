@@ -282,6 +282,62 @@ class ReplaySet(unittest.TestCase):
         self.assertIn("no trace for malik", printed.getvalue())
         self.assertFalse((self.out / "replays.json").exists())
 
+    def test_persona_dotdot_and_dot_do_not_escape_folder(self):
+        (self.dir / "outside.trace.json").write_text(json.dumps(TRACE), encoding="utf-8")
+        (self.folder / "direct.trace.json").write_text(json.dumps(TRACE), encoding="utf-8")
+        for bad_persona in ("..", ".", "../", "./"):
+            tools = Tools()
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = replay_set.main(
+                    [str(self.folder), "--persona", bad_persona, "--ecr", str(self.dir), "--out", str(self.out)],
+                    run=tools,
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("no trace for this persona", printed.getvalue())
+            self.assertEqual(tools.calls, [])
+            self.assertFalse((self.out / "replays.json").exists())
+
+    def test_null_action_in_trace_does_not_crash(self):
+        steps = [
+            {"id": "s1", "action": None, "checkpoints": []},
+            {"id": "s2", "action": {"kind": "tapOn", "target": {"text": "OK"}}, "checkpoints": []},
+        ]
+        self.assertEqual(replay_set.found_how(steps), {"name": 1, "id": 0, "point": 0})
+        trace = dict(TRACE, steps=steps)
+        (self.folder / "anna" / "first.trace.json").write_text(json.dumps(trace), encoding="utf-8")
+        _, kept = self.run_it(Tools(), "--times", "1")
+        self.assertEqual(kept["traces"][0]["status"], "replayed")
+        self.assertIs(kept["traces"][0]["freshState"], False)
+        self.assertEqual(kept["traces"][0]["taps"], {"name": 1, "id": 0, "point": 0})
+
+    def test_line_of_handles_non_list_divergences_and_sanitizes_log_output(self):
+        entry = {
+            "id": "anna-test",
+            "sha256": "a" * 64,
+            "status": "replayed",
+            "recorded": "pass",
+            "steps": 4,
+            "taps": {"name": 1, "id": 0, "point": 1},
+            "replays": [
+                {"index": 1, "internet": "open", "outcome": "fail", "durationMs": 1000, "divergences": None},
+                {"index": 2, "internet": "open", "outcome": "fail", "durationMs": 1000, "divergences": ["not-a-dict"]},
+                {
+                    "index": 3,
+                    "internet": "open",
+                    "outcome": "fail",
+                    "durationMs": 1000,
+                    "divergences": [{"type": "target_not_found\n::error::spoofed", "stepId": "s3\r\n::warning::x"}],
+                },
+            ],
+        }
+        line = replay_set.line_of(entry)
+        self.assertNotIn("\n", line)
+        self.assertNotIn("\r", line)
+        self.assertNotIn("::error::", line)
+        self.assertNotIn("::warning::", line)
+        self.assertIn("stops: ", line)
+
 
 if __name__ == "__main__":
     unittest.main()
