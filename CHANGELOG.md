@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 (18 December 2026)
+
 Test a website on phones too, run the testers on Codex CLI as well as Claude Code, pay less for each turn, and keep the agents to their own files. 15 contributors sent pull requests to this version.
 
 - **Codex CLI for the web testers** (#14): `-f model=codex:<model>` now runs the web testers on Codex CLI too, through the same [scripts/codex_agent.py](scripts/codex_agent.py) and the same allowed list as Claude Code. The browser tools run outside Codex's sandbox by their full path, everything else stays sandboxed with no network, writing only under `results/`. iOS stays on Claude Code for now.
