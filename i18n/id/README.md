@@ -28,13 +28,10 @@
 
 </div>
 
-> [!TIP]
-> **Menguji situs web?** [web-agent-testers](https://github.com/pierridotite/web-agent-testers) menjalankan penguji yang memainkan persona di browser desktop dan ponsel dari Claude Code, lalu mengubah setiap jalur menjadi tes Playwright.
-
 <p align="center"><a href="../../assets/launch-video.mp4"><img src="../../assets/launch-video.gif" alt="Video peluncuran, 26 detik. Pertama, rekaman layar asli dari 20 penguji AI yang memakai LocalSend secara bersamaan: 10 emulator Android dan 10 simulator iOS dalam 14 bahasa, setiap ponsel menampilkan jumlah masalah yang dilaporkannya, total 103. Lalu peta aplikasi demo di dashboard: setiap layar, satu jalur berwarna per penguji, sebuah bug yang diubah menjadi tes, dan sebuah jalur yang diputar ulang tanpa model. Membuka video dengan suara." width="100%"></a><br>
 <sub>Ponsel-ponsel ini adalah rekaman layar asli dari sesi LocalSend; petanya adalah dashboard pada <a href="../../demo-app/">aplikasi demo</a>. <a href="../../assets/launch-video.mp4">Video dengan suara (MP4)</a> · <a href="../../assets/localsend-20.mp4">Ke-20 ponsel, rekaman lengkap</a> · <a href="../../docs/runs/localsend-20.md">Sesinya, per perangkat</a></sub></p>
 
-Tidak perlu menulis skrip tes. Setiap penguji adalah agen Claude Code dengan Simulator
+**Singkatnya.** Tidak perlu menulis skrip tes. Setiap penguji adalah agen Claude Code dengan Simulator
 iOS atau emulator Android sendiri di GitHub Actions. Ia memainkan sebuah persona (iPhone
 SE berbahasa Swedia dengan ukuran teks terbesar, Pixel 7 pada 200%, iPad berbahasa
 Jerman, bahasa Arab dari kanan ke kiri...), memakai aplikasi Anda seperti pengguna baru
@@ -42,9 +39,10 @@ Jerman, bahasa Arab dari kanan ke kiri...), memakai aplikasi Anda seperti penggu
 Flutter, React Native, Expo, Kotlin dan Swift native, Kotlin Multiplatform, Capacitor,
 dan .NET MAUI.
 
-Runner GitHub gratis untuk repo publik. Anda hanya membayar untuk model, dengan
-langganan Claude atau API key Anda: sekitar $0.15 hingga $0.55 per ponsel pada
-[sesi-sesi ini](../../docs/runs/).
+**Apa yang bukan.** Bukan pengganti tes E2E untuk pembayaran, login, atau integritas data: run agen tidak deterministik dan sebuah temuan bisa salah, jadi jangan jadikan pemblokir. Tidak menjamin cakupan, bukan tes performa atau keamanan aplikasi Anda, dan tetap butuh perawatan: brief dan trace yang disimpan mengikuti aplikasi Anda. [docs/scope.md](../../docs/scope.md)
+
+> [!TIP]
+> **Menguji situs web?** [web-agent-testers](https://github.com/pierridotite/web-agent-testers) menjalankan penguji yang memainkan persona di browser desktop dan ponsel dari Claude Code, lalu mengubah setiap jalur menjadi tes Playwright.
 
 ## Mulai cepat
 
@@ -72,6 +70,31 @@ Semua input (build, brief, laporan bug, model yang lebih murah, argumen build, v
 Aplikasi demo memiliki [11 bug yang sengaja ditanam](../../demo-app/BUGS.md). Dalam [satu sesi](../../docs/runs/), 4 penguji demo menemukan 9 di antaranya (2 hingga 7 menit per agen, sekitar 21 menit untuk keseluruhan sesi, termasuk build), ditambah masalah nyata yang tidak ditanam siapa pun (tombol di bawah bilah navigasi Android, data tidak tersimpan setelah relaunch). Penggunaan model: $0.87 untuk keempatnya.
 
 </details>
+
+## Biaya, waktu, dan batasan
+
+Diukur pada 30 agen Sonnet dari dua run terbesar yang dipublikasikan ([LocalSend](../../docs/runs/localsend-20.md), [AnkiDroid](../../docs/runs/ankidroid-10.md)), semua agen dihitung:
+
+- **Pemakaian model per ponsel:** median $0,27, persentil ke-90 $0,48, tertinggi $0,56. Sejak pemangkasan cache dan alat pada Desember, agen LocalSend yang sama berbiaya $0,14 masing-masing ([halaman biaya](../../docs/runs/cost-2026-12.md)). Dengan langganan Claude, ini dihitung ke pemakaian paket Anda.
+- **Waktu agen per ponsel:** median 4 menit, persentil ke-90 8 menit, ditambah build dan booting tiap perangkat. Runner GitHub gratis untuk repo publik; di repo privat, menit macOS dihitung sepuluh kali.
+- **Aturan berhenti:** paling banyak 400 giliran per agen, 120 menit per job, host di `block_hosts` diblokir di dalam ponsel.
+- **Belum diukur:** seberapa besar angka-angka ini bergeser di antara run yang identik, dan porsi temuan yang salah. Run berulang sedang diukur; sampai dipublikasikan, baca setiap angka di sini sebagai satu sampel.
+
+Apa yang paling sering rusak, dan bagaimana setiap kasus muncul di halaman run alih-alih lolos diam-diam: [docs/failure-modes.md](../../docs/failure-modes.md). Memutar ulang jalur agen masih eksperimental: 4 dari 10 lolos pada percobaan pertama di LocalSend, 0 dari 10 di AnkiDroid, karena layar yang hanya muncul saat pertama kali dibuka menghentikannya.
+
+## Keamanan dan data
+
+Aplikasi yang diuji dianggap tidak tepercaya. Setiap agen hanya bisa memakai alat dari brief-nya (`adb` di emulatornya sendiri yang sekali pakai, skrip tangkapan layar, skrip mengetik) dan hanya menulis di bawah `results/`. Laporan, tangkapan layar, dan trace dienkripsi di runner dengan kunci publik Anda; log publik hanya menampilkan jumlah dan status. Tidak ada server dan tidak ada yang ditambahkan ke aplikasi Anda. Komponen dan batas kepercayaan: [docs/architecture.md](../../docs/architecture.md). Melaporkan kerentanan: [SECURITY.md](../../SECURITY.md).
+
+Alat ini juga menguji dirinya sendiri: 421 tes offline di Python 3.9 dan 3.13 setiap push, sekitar 90 di antaranya pada batas-batas ini (symlink dan `..` di arsip, entitas XML, rahasia tidak pernah di baris perintah, alat yang diizinkan untuk agen). [docs/self-tests.md](../../docs/self-tests.md)
+
+## Cara mengadopsi
+
+1. **Bayangan:** jalankan manual atau terjadwal pada build rilis, di luar pipeline Anda. Baca laporannya dan putuskan apakah sepadan dengan biayanya.
+2. **Triase:** pertahankan persona yang menemukan masalah nyata, tulis brief untuk fitur utama, dan ubah temuan yang terkonfirmasi menjadi issue ([scripts/draft_issues.py](../../scripts/draft_issues.py)).
+3. **Kompilasi dan putar ulang** (Android, eksperimental): bug yang layak disimpan menjadi flow [Maestro](https://maestro.dev) yang diputar ulang tanpa model ([docs/replay.md](../../docs/replay.md)).
+
+Versi yang didukung (Python, level API emulator, iOS, Xcode, Maestro, Playwright, Claude Code) dan cara memperbarui: [docs/support.md](../../docs/support.md). Untuk melepasnya, hapus repo dan rahasianya; laporan, temuan, dan flow yang dikompilasi tetap bisa dibaca tanpa alat ini ([biaya keluar](../../docs/support.md#exit-cost)).
 
 ## Apa yang dilakukannya
 
