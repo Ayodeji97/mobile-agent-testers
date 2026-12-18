@@ -65,33 +65,47 @@ def save(results, app_id, out):
     return kept
 
 
+def _screen_sig(screen):
+    raw = screen.get("signature")
+    return {k for k in raw if isinstance(k, str)} if isinstance(raw, list) else set()
+
+
+def _screen_title(screen):
+    name = screen.get("name")
+    return name.strip() if isinstance(name, str) else ""
+
+
 def compare(kept, now):
     """Changes between the screens of a kept map and of a new one (lists of {name, path, signature})."""
-    left = list(range(len(kept)))
+    kept_screens = [s for s in kept if isinstance(s, dict)]
+    now_screens = [s for s in now if isinstance(s, dict)]
+    left = list(range(len(kept_screens)))
     out = {"new": [], "changed": [], "not_reached": [], "same": 0}
-    for screen in now:
-        mine = set(screen["signature"])
+    for screen in now_screens:
+        mine = _screen_sig(screen)
+        my_title = _screen_title(screen)
         best, score = None, 0.0
         for i in left:
-            theirs = set(kept[i]["signature"])
+            theirs = _screen_sig(kept_screens[i])
             s = similarity(mine, theirs)
-            # the same title and one control in common, or no control on either (a text page): the same
+            # the same non-empty title and one control in common, or no control on either (a text page): the same
             # screen with a few controls changed, even when that is over 40% of a small screen
-            if screen["name"] == kept[i]["name"] and (mine & theirs or not (mine or theirs)):
+            if my_title and my_title == _screen_title(kept_screens[i]) and (mine & theirs or not (mine or theirs)):
                 s = max(s, SAME)
             if s > score:
                 best, score = i, s
         if best is None or score < SAME:
-            out["new"].append({"name": screen["name"], "path": screen["path"]})
+            out["new"].append({"name": screen.get("name"), "path": screen.get("path")})
             continue
         left.remove(best)
-        was = set(kept[best]["signature"])
+        was = _screen_sig(kept_screens[best])
         if was == mine:
             out["same"] += 1
         else:
-            out["changed"].append({"name": screen["name"], "was": kept[best]["name"], "path": screen["path"],
+            out["changed"].append({"name": screen.get("name"), "was": kept_screens[best].get("name"),
+                                   "path": screen.get("path"),
                                    "added": sorted(mine - was), "gone": sorted(was - mine)})
-    out["not_reached"] = [{"name": kept[i]["name"], "path": kept[i]["path"]} for i in left]
+    out["not_reached"] = [{"name": kept_screens[i].get("name"), "path": kept_screens[i].get("path")} for i in left]
     return out
 
 
