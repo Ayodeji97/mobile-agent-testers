@@ -9,12 +9,14 @@ import os
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -149,6 +151,49 @@ class Gestures(unittest.TestCase):
     def test_positions_must_be_numbers(self):
         with self.assertRaises(SystemExit):
             browser.numbers(["10", "x"])
+
+
+class KeyFile(unittest.TestCase):
+    def test_rejects_symlink_mocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "web-browser-9333.key")
+            with mock.patch("browser.os.path.islink", return_value=True):
+                with self.assertRaisesRegex(OSError, "symlink"):
+                    browser.write_key_file(path, "secret-key")
+            self.assertFalse(os.path.exists(path))
+
+    def test_rejects_real_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            Path(target).write_text("keep", encoding="utf-8")
+            link = os.path.join(tmp, "web-browser-9333.key")
+            try:
+                os.symlink(target, link)
+            except OSError as exc:
+                self.skipTest(f"symlinks unavailable: {exc}")
+            with self.assertRaisesRegex(OSError, "symlink"):
+                browser.write_key_file(link, "secret-key")
+            self.assertEqual(Path(target).read_text(encoding="utf-8"), "keep")
+            self.assertTrue(os.path.islink(link))
+
+    def test_replaces_stale_regular_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "web-browser-9333.key")
+            Path(path).write_text("stale-key", encoding="utf-8")
+            os.chmod(path, 0o644)
+            browser.write_key_file(path, "fresh-key")
+            self.assertEqual(Path(path).read_text(encoding="utf-8"), "fresh-key")
+
+    @unittest.skipIf(os.name == "nt", "POSIX file mode bits are not enforced on Windows")
+    def test_tightens_loose_permissions_on_posix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "web-browser-9333.key")
+            Path(path).write_text("stale-key", encoding="utf-8")
+            os.chmod(path, 0o644)
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o644)
+            browser.write_key_file(path, "fresh-key")
+            self.assertEqual(Path(path).read_text(encoding="utf-8"), "fresh-key")
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
 
 
 EXPECTED_READ_RULES = [
