@@ -231,6 +231,43 @@ class Summary(unittest.TestCase):
         self.assertIn("| ? | Broken, header | 1 (anna) |  |", md)
         self.assertIn("| ? | ? | 1 (anna) | 0 |", md)
 
+    def test_untrusted_severity_and_grouped_titles_are_escaped(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_run(d, {
+                "anna": {"score": 6, "issues": [
+                    {"title": "Login fails\r\n## Fake",
+                     "severity": "major | x\n| blocker | Injected | 9 (all) | Login |",
+                     "screen": "Login"}]},
+                "noah": {"score": 7, "issues": [
+                    {"title": "Login | broken\r## Another",
+                     "severity": "minor\r\n## Injected",
+                     "screen": "Login"}]},
+            })
+            findings, scores = summarize.load(d)
+            groups = [{"title": "Login issue", "class": "feedback and errors", "ids": [1, 2]}]
+            md = summarize.render(findings, scores, groups, by_claude=True)
+        self.assertNotIn("\r", md)
+        self.assertNotIn("\n## Fake", md)
+        self.assertNotIn("\n## Another", md)
+        self.assertNotIn("\n## injected", md)
+        self.assertNotIn("\n| blocker | injected", md)
+        table = [line for line in md.splitlines()
+                 if line.startswith("| ") and not line.startswith(("| Severity", "| Class", "| feedback"))]
+        self.assertEqual(len(table), 1)
+        self.assertTrue(table[0].startswith(
+            "| major \\| x \\| blocker \\| injected \\| 9 (all) \\| login \\| | Login issue |"
+        ))
+        self.assertIn(
+            "  - anna (major \\| x \\| blocker \\| injected \\| 9 (all) \\| login \\|): Login fails ## Fake",
+            md,
+        )
+        self.assertIn(
+            "  - noah (minor ## injected): Login \\| broken ## Another",
+            md,
+        )
+        self.assertEqual(summarize.cell(42), "42")
+        self.assertEqual(summarize.cell("a\r\nb|c\rd"), "a b\\|c d")
+
 
 class Reproduction(unittest.TestCase):
     """A run with bug_report: each persona answers whether it reproduced the bug."""

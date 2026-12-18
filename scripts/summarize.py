@@ -290,7 +290,7 @@ def group_with_claude(findings):
 
 
 def cell(s):
-    return str(s).replace("|", "\\|").replace("\n", " ")
+    return str(s).replace("|", "\\|").replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
 
 
 def render(findings, scores, groups, by_claude, repro=None, walk=None):
@@ -328,7 +328,7 @@ def render(findings, scores, groups, by_claude, repro=None, walk=None):
     extra = (" Class |", "---|") if by_claude else ("", "")
     lines += ["", "| Severity | Issue | Personas | Screen |" + extra[0], "|---|---|---|---|" + extra[1]]
     for r in rows:
-        lines.append(f"| {r['sev']} | {cell(r['title'])} | {len(r['personas'])} ({', '.join(r['personas'])}) "
+        lines.append(f"| {cell(r['sev'])} | {cell(r['title'])} | {len(r['personas'])} ({', '.join(r['personas'])}) "
                      f"| {cell(', '.join(r['screens']))} |" + (f" {r['class']} |" if by_claude else ""))
     if by_claude:
         classes = defaultdict(lambda: [0, set()])
@@ -344,7 +344,7 @@ def render(findings, scores, groups, by_claude, repro=None, walk=None):
             lines += ["", "## Reports behind each grouped issue", ""]
             for r in merged:
                 lines.append(f"- **{cell(r['title'])}**")
-                lines += [f"  - {f['persona']} ({f['severity']}): {f['title']}" for f in r["reports"]]
+                lines += [f"  - {f['persona']} ({cell(f['severity'])}): {cell(f['title'])}" for f in r["reports"]]
     if credit():
         lines += ["", credit()]
     return "\n".join(lines) + "\n"
