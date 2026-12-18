@@ -71,13 +71,27 @@ def grants(allowed, root=None):
             except ValueError:
                 raise SystemExit(f"codex_agent: cannot read the command grant Bash({arg})")
             # never a relative path: the agent could write that file under its own folder and run it
-            prefix = [str(root / t) if "/" in t and not t.startswith("/") else t for t in prefix]
-            if prefix and prefix[0] not in SANDBOXED and prefix not in commands:
-                commands.append(prefix)
+            resolved_prefix = []
+            for t in prefix:
+                if "/" in t:
+                    if ".." in Path(t).parts or t.startswith("~"):
+                        raise SystemExit(f"codex_agent: refusing the command grant Bash({arg}): path outside repo")
+                    if not t.startswith("/"):
+                        resolved = (root / t).resolve()
+                        if not resolved.is_relative_to(root):
+                            raise SystemExit(f"codex_agent: refusing the command grant Bash({arg}): path outside repo")
+                        t = str(resolved)
+                resolved_prefix.append(t)
+            if resolved_prefix and resolved_prefix[0] not in SANDBOXED and resolved_prefix not in commands:
+                commands.append(resolved_prefix)
             continue
         path = arg[2:] if arg.startswith("./") else arg
         path = path[:-3] if path.endswith("/**") else path
-        if not path or path.startswith(("/", "~")) or ".." in Path(path).parts or "*" in path:
+        parts = Path(path).parts
+        resolved = (root / path).resolve() if path else root
+        if (not path or not parts or path.startswith(("/", "~")) or Path(path).is_absolute()
+                or ".." in parts or "*" in path
+                or resolved == root or not resolved.is_relative_to(root)):
             raise SystemExit(f"codex_agent: refusing the path grant {kind}({arg}): only plain repo paths")
         target = reads if kind == "Read" else writes
         if path not in target:

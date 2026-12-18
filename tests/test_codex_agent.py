@@ -99,6 +99,23 @@ class CodexAgent(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=allowed):
                 codex_agent.grants(allowed)
 
+    def test_refuses_repo_root_and_bash_traversal_grants(self):
+        for allowed in ("Write(.)", "Write(./.)", "Edit(././**)", "Read(.),Write(./results/**)",
+                        "Bash(python3 scripts/../../evil.py:*),Write(./results/**)",
+                        "Bash(python3 ../evil.py:*),Write(./results/**)",
+                        "Bash(python3 scripts/../scripts/screen.py:*),Write(./results/**)",
+                        "Bash(/usr/bin/../../evil:*),Write(./results/**)"):
+            with self.assertRaises(SystemExit, msg=allowed):
+                codex_agent.grants(allowed, ROOT)
+
+    def test_legitimate_grants_resolve_cleanly(self):
+        allowed = ("Bash(adb:*),Bash(python3 ./scripts/android/screen.py:*),"
+                   "Read(./AGENT_BRIEF.md),Write(./results/**),Edit(results/notes/**)")
+        commands, reads, writes = codex_agent.grants(allowed, ROOT)
+        self.assertEqual(commands, [["adb"], ["python3", str((ROOT / "scripts/android/screen.py").resolve())]])
+        self.assertEqual(reads, ["AGENT_BRIEF.md"])
+        self.assertEqual(writes, ["results", "results/notes"])
+
     def test_codex_gets_a_locked_down_home(self):
         out, _ = self.run_agent(OPENAI_API_KEY="sk-openai", ANTHROPIC_API_KEY="sk-ant",
                                 CLAUDE_CODE_OAUTH_TOKEN="oauth", GITHUB_TOKEN="ghs", ARTIFACT_PASSPHRASE="pass",
