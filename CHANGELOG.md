@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.3.1 (18 December 2026)
+
+Small fixes on untrusted files, and a lighter source archive for the Claude plugin directory.
+
+- **Lighter source archive**: GIFs and videos in `assets/` are left out of GitHub's zip and tarball (`export-ignore` in `.gitattributes`). They stay in the repo and in the README. The archive drops from about 51 MB to 16 MB, under the plugin directory's 50 MB limit.
+- **Sturdier on odd files** (#101 to #108): `summarize.py` and `compare` escape severities and titles taken from a run, `merge_screens.py` refuses a symlinked `trace.notes.json`, the dashboard writes through a unique temp file, and `findings.json` with null or non-list issues, non-string agent results, unreadable traces, a non-positive Android density or a malformed iOS frame no longer crash.
+
 ## 0.3.0 (18 December 2026)
 
 Test a website on phones too, run the testers on Codex CLI as well as Claude Code, pay less for each turn, and keep the agents to their own files. 15 contributors sent pull requests to this version.
