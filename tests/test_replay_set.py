@@ -265,6 +265,41 @@ class ReplaySet(unittest.TestCase):
         crafted = '<?xml version="1.0"?><!DOCTYPE h [<!ENTITY x "EXPANDED">]><hierarchy><node text="&x;" bounds="[0,0][10,10]"/></hierarchy>'
         self.assertIsNone(state.screen_tree(said((0, crafted)), {}))
 
+    def test_screen_tree_retries_and_force_stops_drivers_on_truncated_xml(self):
+        state = replay_set.device_state
+        calls = []
+
+        def phone(args, cwd, env, timeout):
+            calls.append(args)
+            if args[1] == "exec-out":
+                stopped = any(a[-1] == "dev.mobile.maestro" for a in calls if "force-stop" in a)
+                if not stopped:
+                    return 0, "<?xml version='1.0' encoding='UTF-8'?><hierarchy><node text='cut off"
+                return 0, SCREEN
+            return 0, ""
+
+        nodes = state.screen_tree(phone, {})
+        self.assertIsNotNone(nodes)
+        self.assertIn("Sign in", nodes[3]["names"])
+        for driver in state.DRIVERS:
+            self.assertIn(["adb", "shell", "am", "force-stop", driver], calls)
+        exec_outs = [a for a in calls if a[1] == "exec-out"]
+        self.assertEqual(len(exec_outs), 2)
+
+    def test_where_is_enforces_id_index_and_rejects_bool_in_index_and_bounds(self):
+        where = replay_set.device_state.where_is
+        nodes = replay_set.device_state.ecr_trace.read_tree(ET.fromstring(SCREEN.encode()))
+        self.assertEqual(where(nodes, {"id": "submit", "index": 0}, None, {}), {"name": "on the screen"})
+        self.assertEqual(
+            where(nodes, {"id": "submit", "index": 1}, None, {}),
+            {"name": "on the screen fewer times than the trace counts"},
+        )
+        self.assertEqual(where(nodes, {"id": "app:id/gone", "index": 1}, None, {}), {"name": "not on the screen"})
+        self.assertEqual(where(nodes, {"text": "Sign in", "index": True}, None, {}), {"name": "on the screen"})
+        self.assertEqual(where(nodes, {"id": "submit", "index": True}, None, {}), {"name": "on the screen"})
+        self.assertEqual(where(nodes, {"text": "Sign in"}, {"bounds": [True, 600, 1040, 720]}, {}), {"name": "on the screen"})
+        self.assertEqual(where(nodes, {"id": "submit"}, {"bounds": [40, 600, 1040, False]}, {}), {"name": "on the screen"})
+
     def test_a_trace_the_tools_refuse_or_cannot_run_never_fails_the_run(self):
         printed, kept = self.run_it(Tools(validates=False))
         self.assertIn("does not accept the trace", printed)
