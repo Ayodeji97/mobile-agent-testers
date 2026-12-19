@@ -333,6 +333,43 @@ class ParsingAndEdgeCases(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("timed out", msg)
 
+    def test_screenshots_for_rejects_traversal_absolute_drive_and_backticks(self):
+        finding = {
+            "title": "Screen leak",
+            "personas": ["anna"],
+            "screens": [
+                "/etc/passwd.png",
+                r"..\..\secret.png",
+                r"C:\secret.png",
+                r"\\server\share\secret.png",
+                "bad`shot.png",
+                "ctrl\x00shot.png",
+                "valid/05.png",
+            ],
+            "reports": [],
+        }
+        self.assertEqual(draft_issues.screenshots_for(finding, {}), ["valid/05.png"])
+
+    def test_build_draft_neutralizes_backtick_breakout_and_newline_injection(self):
+        evil_persona = "anna`![](https://evil.example)`"
+        evil_reporter = "noah`![](https://evil.example)`"
+        finding = {
+            "severity": "major\n## Injected severity",
+            "title": "Button clipped\n## Injected title",
+            "personas": [evil_persona],
+            "screens": ["Home\n@admin"],
+            "class": "layout\r\n## Injected class",
+            "reports": [{"persona": evil_reporter, "severity": "minor\n# Heading", "title": "Sub\n@team"}],
+        }
+        draft = draft_issues.build_draft(finding, {}, {})
+        self.assertNotIn("\n", draft["title"])
+        self.assertNotIn("\r", draft["title"])
+        body_lines = draft["body"].splitlines()
+        self.assertFalse(any(line.lstrip().startswith(("## Injected", "# Heading", "@admin", "@team")) for line in body_lines))
+        self.assertIn(f"- `` {evil_persona} ``", body_lines)
+        self.assertIn(f"- `` {evil_reporter} `` (minor # Heading): Sub @team", body_lines)
+        self.assertEqual(draft_issues.format_device(evil_persona, {}), f"`` {evil_persona} ``")
+
 
 if __name__ == "__main__":
     unittest.main()
