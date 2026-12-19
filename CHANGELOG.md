@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Reliability ledger** ([docs/reliability.md](docs/reliability.md)): the same runs repeated, read from the public logs of the run pages: kept traces replayed on an unchanged build (137 of 140 on LocalSend), first replays of fresh agent paths (22 of 40 on LocalSend v1.19.0, 4 of 10 on v1.19.1, 0 of 10 on AnkiDroid), the same agents run again, cost per agent and runner failures. `scripts/reliability.py` fetches the runs and writes the tables; a test checks that the page matches its data.
+
 ## 0.3.1 (18 December 2026)
 
 Small fixes on untrusted files, and a lighter source archive for the Claude plugin directory.

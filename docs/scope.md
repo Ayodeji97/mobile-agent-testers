@@ -26,7 +26,7 @@ You can stop at any step. Leaving costs little: [exit cost](support.md#exit-cost
 
 In order. Each item is an issue or will get one.
 
-1. **Repeated runs, published in series.** The same run N times on the same build: share of replays that pass, findings confirmed by hand, cost per run (median and spread), and environment failures. Until then, every number in [docs/runs/](runs/) is one sample.
+1. **Repeated runs, published in series.** The same run N times on the same build: share of replays that pass, findings confirmed by hand, cost per run (median and spread), and environment failures. Started in [the reliability ledger](reliability.md), from the runs already made; it grows with each new series.
 2. **Replay that survives first-launch state.** Permission screens and first-launch dialogs stop most replays today (AnkiDroid: 0 of 10). Start each replay from a known state and record that state in the trace.
 3. **Pin Claude Code** to a tested version, with an input to choose another.
 4. **Cheaper models, measured on quality**, not only cost: the demo app's planted bugs as a benchmark ([#20](https://github.com/pierridotite/mobile-agent-testers/issues/20)).

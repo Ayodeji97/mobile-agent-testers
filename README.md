@@ -70,7 +70,7 @@ Measured on the 30 Sonnet agents of the two largest published runs ([LocalSend](
 - **Model usage per phone:** median $0.27, 90th percentile $0.48, highest $0.56. Since the cache and tool cuts of December, the same LocalSend agents cost $0.14 each ([cost page](docs/runs/cost-2026-12.md)). On a Claude subscription this counts against your plan instead.
 - **Agent time per phone:** median 4 minutes, 90th percentile 8 minutes, plus the build and the boot of each device. GitHub's runners are free for public repos; on a private repo, macOS minutes count ten times.
 - **Stop rules:** at most 400 turns per agent, 120 minutes per job, hosts you list in `block_hosts` dropped inside the phone.
-- **Not measured yet:** how much these numbers move between identical runs, and the share of findings that are false. Repeated runs are being measured; until they are published, read every number here as one sample.
+- **Repeated runs:** the same 10 personas run twice cost $2.19 and $2.08; kept paths replayed on an unchanged build gave what they recorded 137 times out of 140; reports that came from the test setup, not the app: 4 of 103 on LocalSend, 17 of 83 on AnkiDroid. Whether two runs find the same bugs is not measured yet. Every number with its run: [the reliability ledger](docs/reliability.md).
 
 What breaks most often, and how each case shows up on the run page instead of passing silently: [docs/failure-modes.md](docs/failure-modes.md). Replays of an agent's path are experimental: 4 of 10 replayed first time on LocalSend, 0 of 10 on AnkiDroid, where a screen shown only at first launch stops them.
 

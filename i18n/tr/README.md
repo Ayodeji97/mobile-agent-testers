@@ -82,7 +82,7 @@ Yayımlanan en büyük iki çalıştırmanın 30 Sonnet ajanı üzerinde, her aj
 - **Telefon başına model kullanımı:** medyan 0,27 $, 90. yüzdelik 0,48 $, en yüksek 0,56 $. Aralık ayındaki önbellek ve araç kısıtlamalarından beri aynı LocalSend ajanlarının her biri 0,14 $ tutuyor ([maliyet sayfası](../../docs/runs/cost-2026-12.md)). Claude aboneliğinde bu, planınızın kullanımından düşülür.
 - **Telefon başına ajan süresi:** medyan 4 dakika, 90. yüzdelik 8 dakika, artı derleme ve her cihazın açılışı. GitHub runner'ları herkese açık repolar için ücretsizdir; özel bir repoda macOS dakikaları on kat sayılır.
 - **Durdurma kuralları:** ajan başına en fazla 400 tur, iş başına 120 dakika, `block_hosts` içindeki sunucular telefonda engellenir.
-- **Henüz ölçülmedi:** bu sayıların aynı çalıştırmalar arasında ne kadar oynadığı ve yanlış bulguların oranı. Tekrarlanan çalıştırmalar ölçülüyor; yayımlanana kadar buradaki her sayıyı tek bir örnek olarak okuyun.
+- **Tekrarlanan çalıştırmalar:** aynı 10 persona iki kez çalıştırıldığında 2,19 $ ve 2,08 $ tuttu; değişmemiş bir build üzerinde yeniden oynatılan kayıtlı yollar 140 seferin 137'sinde kaydettiğini verdi; uygulamadan değil test kurulumundan gelen raporlar: LocalSend'de 103'te 4, AnkiDroid'de 83'te 17. İki çalıştırmanın aynı hataları bulup bulmadığı henüz ölçülmedi. Her sayı kendi çalıştırmasıyla: [güvenilirlik kaydı](../../docs/reliability.md) (İngilizce).
 
 En sık ne bozulur ve her durum sessizce geçmek yerine çalıştırma sayfasında nasıl görünür: [docs/failure-modes.md](../../docs/failure-modes.md). Bir ajanın yolunu yeniden oynatmak deneyseldir: LocalSend'de 10 yoldan 4'ü ilk seferde geçti, AnkiDroid'de 0'ı; orada yalnızca ilk açılışta görünen bir ekran onları durduruyor.
 

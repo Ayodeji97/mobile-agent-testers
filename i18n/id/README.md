@@ -78,7 +78,7 @@ Diukur pada 30 agen Sonnet dari dua run terbesar yang dipublikasikan ([LocalSend
 - **Pemakaian model per ponsel:** median $0,27, persentil ke-90 $0,48, tertinggi $0,56. Sejak pemangkasan cache dan alat pada Desember, agen LocalSend yang sama berbiaya $0,14 masing-masing ([halaman biaya](../../docs/runs/cost-2026-12.md)). Dengan langganan Claude, ini dihitung ke pemakaian paket Anda.
 - **Waktu agen per ponsel:** median 4 menit, persentil ke-90 8 menit, ditambah build dan booting tiap perangkat. Runner GitHub gratis untuk repo publik; di repo privat, menit macOS dihitung sepuluh kali.
 - **Aturan berhenti:** paling banyak 400 giliran per agen, 120 menit per job, host di `block_hosts` diblokir di dalam ponsel.
-- **Belum diukur:** seberapa besar angka-angka ini bergeser di antara run yang identik, dan porsi temuan yang salah. Run berulang sedang diukur; sampai dipublikasikan, baca setiap angka di sini sebagai satu sampel.
+- **Run berulang:** 10 persona yang sama dijalankan dua kali menghabiskan $2,19 dan $2,08; jalur yang disimpan, diputar ulang pada build yang tidak berubah, memberi hasil yang direkamnya 137 kali dari 140; laporan yang berasal dari penyiapan tes, bukan dari aplikasi: 4 dari 103 di LocalSend, 17 dari 83 di AnkiDroid. Apakah dua run menemukan bug yang sama belum diukur. Setiap angka beserta run-nya: [catatan keandalan](../../docs/reliability.md) (dalam bahasa Inggris).
 
 Apa yang paling sering rusak, dan bagaimana setiap kasus muncul di halaman run alih-alih lolos diam-diam: [docs/failure-modes.md](../../docs/failure-modes.md). Memutar ulang jalur agen masih eksperimental: 4 dari 10 lolos pada percobaan pertama di LocalSend, 0 dari 10 di AnkiDroid, karena layar yang hanya muncul saat pertama kali dibuka menghentikannya.
 

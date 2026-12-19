@@ -82,7 +82,7 @@ Mọi input (build, brief, báo cáo bug, model rẻ hơn, tham số build, vide
 - **Chi phí mô hình mỗi điện thoại:** trung vị 0,27 $, phân vị 90 là 0,48 $, cao nhất 0,56 $. Từ khi cắt giảm cache và công cụ vào tháng 12, cùng các agent LocalSend đó tốn 0,14 $ mỗi agent ([trang chi phí](../../docs/runs/cost-2026-12.md)). Với gói Claude, phần này trừ vào hạn mức của gói.
 - **Thời gian agent mỗi điện thoại:** trung vị 4 phút, phân vị 90 là 8 phút, cộng thời gian build và khởi động từng thiết bị. Runner của GitHub miễn phí cho repo công khai; với repo riêng tư, mỗi phút macOS tính gấp mười lần.
 - **Quy tắc dừng:** tối đa 400 lượt mỗi agent, 120 phút mỗi job, các host trong `block_hosts` bị chặn bên trong điện thoại.
-- **Chưa đo:** các con số này dao động bao nhiêu giữa những lần chạy giống hệt nhau, và tỉ lệ phát hiện sai. Các lần chạy lặp lại đang được đo; cho đến khi công bố, hãy coi mỗi con số ở đây là một mẫu duy nhất.
+- **Các lần chạy lặp lại:** cùng 10 persona chạy hai lần tốn 2,19 $ và 2,08 $; các đường đi đã lưu, phát lại trên bản build không đổi, cho đúng kết quả đã ghi 137 lần trên 140; báo cáo đến từ thiết lập kiểm thử chứ không phải ứng dụng: 4 trên 103 với LocalSend, 17 trên 83 với AnkiDroid. Hai lần chạy có tìm ra cùng các bug hay không thì chưa đo. Mỗi con số kèm lần chạy của nó: [sổ độ tin cậy](../../docs/reliability.md) (tiếng Anh).
 
 Những gì hỏng thường gặp nhất, và mỗi trường hợp hiện ra trên trang lần chạy thay vì lặng lẽ cho qua: [docs/failure-modes.md](../../docs/failure-modes.md). Phát lại đường đi của agent còn là thử nghiệm: 4 trên 10 chạy được ngay lần đầu trên LocalSend, 0 trên 10 trên AnkiDroid, nơi một màn hình chỉ hiện ở lần mở đầu tiên chặn chúng lại.
 

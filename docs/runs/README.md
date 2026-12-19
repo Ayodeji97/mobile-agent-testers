@@ -11,6 +11,8 @@ Every number in the README and in the [applied examples](../examples.md) comes f
 | [Flutter animations sample](https://github.com/pierridotite/mobile-agent-testers/actions/runs/43994247513) | [flutter/packages](https://github.com/flutter/packages/tree/main/packages/animations/example) example app | 1 Android + 1 iOS | | both found the same typo | 19 min | $0.47 |
 | [Demo app](https://github.com/pierridotite/mobile-agent-testers/actions/runs/43949929362) | [demo-app](../../demo-app), 11 planted bugs | 2 Android + 2 iOS | | 9 of the 11 | 21 min | $0.87 |
 
+The same runs repeated, side by side, failures included: [the reliability ledger](../reliability.md).
+
 Raw data, one JSON file per run, is in [data/](data): device, agent time, number of turns, model usage and every report.
 
 "Model usage" is what the agents' tokens would cost at API prices. On a Claude subscription, the runs count against your plan's usage instead.

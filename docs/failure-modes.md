@@ -31,4 +31,4 @@ What helps: replay on a fresh emulator from the same build, name targets by id r
 ## What this tool does not tell you
 
 - That a path is still valid after a large redesign: the replay stops, it does not adapt.
-- How flaky a run is from one run alone. Repeated identical runs are being measured; until they are published, treat a single run's numbers as one sample.
+- How flaky a run is from one run alone. Repeated runs are in [the reliability ledger](reliability.md); a single run's numbers are still one sample.
