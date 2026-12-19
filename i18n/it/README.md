@@ -28,22 +28,20 @@
 
 </div>
 
-> [!TIP]
-> **Devi testare un sito web?** [web-agent-testers](https://github.com/pierridotite/web-agent-testers) fa girare da Claude Code tester che interpretano una persona nei browser desktop e del telefono, e trasforma ogni percorso in un test Playwright.
-
 <p align="center"><a href="../../assets/launch-video.mp4"><img src="../../assets/launch-video.gif" alt="Video di lancio, 26 secondi. Prima, registrazioni schermo reali di 20 tester IA che usano LocalSend allo stesso tempo: 10 emulatori Android e 10 Simulatori iOS in 14 lingue, ogni telefono mostra quanti problemi ha segnalato, 103 in totale. Poi la mappa dell'app demo nel dashboard: ogni schermata, una corsia colorata per tester, un bug trasformato in un test, e un percorso riprodotto senza modello. Apre il video con audio." width="100%"></a><br>
 <sub>I telefoni sono registrazioni schermo reali della run di LocalSend; la mappa è il dashboard sulla <a href="../../demo-app/">app demo</a>. <a href="../../assets/launch-video.mp4">Video con audio (MP4)</a> · <a href="../../assets/localsend-20.mp4">I 20 telefoni, registrazione completa</a> · <a href="../../docs/runs/localsend-20.md">La run, dispositivo per dispositivo</a></sub></p>
 
-Nessuno script di test da scrivere. Ogni tester è un agente Claude Code con il proprio Simulatore
+**In breve.** Nessuno script di test da scrivere. Ogni tester è un agente Claude Code con il proprio Simulatore
 iOS o emulatore Android su GitHub Actions. Interpreta una persona (iPhone SE in
 svedese alla dimensione del testo più grande, Pixel 7 al 200%, iPad in tedesco, arabo
 da destra a sinistra...), usa la tua app come un nuovo utente (o percorre la funzione
 che gli indichi) e scrive un bug report con screenshot. Flutter, React Native, Expo, Kotlin e Swift nativi, Kotlin
 Multiplatform, Capacitor e .NET MAUI.
 
-I runner di GitHub sono gratuiti per i repo pubblici. Paghi solo il modello, con il tuo
-abbonamento Claude o la tua API key: circa 0,15-0,55 $ per telefono in
-[queste run](../../docs/runs/).
+**Cosa non è.** Non sostituisce i test E2E di pagamenti, login o integrità dei dati: le esecuzioni degli agenti non sono deterministiche e un risultato può essere sbagliato, quindi tienile non bloccanti. Non garantisce la copertura, non è un test di prestazioni o di sicurezza della tua app e richiede manutenzione: i brief e le tracce salvate seguono la tua app. [docs/scope.md](../../docs/scope.md)
+
+> [!TIP]
+> **Devi testare un sito web?** [web-agent-testers](https://github.com/pierridotite/web-agent-testers) fa girare da Claude Code tester che interpretano una persona nei browser desktop e del telefono, e trasforma ogni percorso in un test Playwright.
 
 ## Avvio rapido
 
@@ -71,6 +69,31 @@ Ogni input (build, brief, bug report, modelli più economici, argomenti di build
 L'app demo ha [11 bug deliberati](../../demo-app/BUGS.md). In [una run](../../docs/runs/), i 4 tester demo ne hanno trovati 9 (da 2 a 7 minuti per agente, circa 21 minuti per l'intera run, build incluse), più problemi reali che nessuno aveva piantato (un pulsante sotto la barra di navigazione Android, nessun dato conservato dopo un riavvio). Uso del modello: 0,87 $ per i 4.
 
 </details>
+
+## Costi, tempi e limiti
+
+Misurato sui 30 agenti Sonnet delle due più grandi esecuzioni pubblicate ([LocalSend](../../docs/runs/localsend-20.md), [AnkiDroid](../../docs/runs/ankidroid-10.md)), contando ogni agente:
+
+- **Uso del modello per telefono:** mediana 0,27 $, 90° percentile 0,48 $, massimo 0,56 $. Dai tagli di cache e strumenti di dicembre, gli stessi agenti di LocalSend costano 0,14 $ ciascuno ([pagina dei costi](../../docs/runs/cost-2026-12.md)). Con un abbonamento Claude conta invece sull'uso del tuo piano.
+- **Tempo dell'agente per telefono:** mediana 4 minuti, 90° percentile 8 minuti, più la build e l'avvio di ogni dispositivo. I runner di GitHub sono gratuiti per i repo pubblici; in un repo privato i minuti macOS contano dieci volte.
+- **Regole di arresto:** al massimo 400 turni per agente, 120 minuti per job, e gli host di `block_hosts` bloccati dentro il telefono.
+- **Esecuzioni ripetute:** le stesse 10 persona, lanciate due volte, sono costate 2,19 $ e 2,08 $; i percorsi salvati, rieseguiti su una build invariata, hanno dato ciò che avevano registrato 137 volte su 140; segnalazioni venute dalla configurazione del test e non dall'app: 4 su 103 su LocalSend, 17 su 83 su AnkiDroid. Se due esecuzioni trovano gli stessi bug non è ancora misurato. Ogni numero con la sua esecuzione: [il registro di affidabilità](../../docs/reliability.md) (in inglese).
+
+Cosa si rompe più spesso, e come ogni caso compare nella pagina dell'esecuzione invece di passare in silenzio: [docs/failure-modes.md](../../docs/failure-modes.md). Rieseguire il percorso di un agente è sperimentale: 4 su 10 sono passati al primo colpo su LocalSend, 0 su 10 su AnkiDroid, dove li ferma una schermata mostrata solo al primo avvio.
+
+## Sicurezza e dati
+
+L'app sotto test è considerata non affidabile. Ogni agente può usare solo gli strumenti del suo brief (`adb` sul proprio emulatore usa e getta, uno script per gli screenshot, uno per la digitazione) e scrivere solo in `results/`. Report, screenshot e tracce sono cifrati sul runner con la tua chiave pubblica; il log pubblico mostra solo conteggi e stati. Non c'è nessun server e alla tua app non viene aggiunto nulla. Componenti e confini di fiducia: [docs/architecture.md](../../docs/architecture.md). Segnalare una vulnerabilità: [SECURITY.md](../../SECURITY.md).
+
+Lo strumento testa se stesso: 421 test offline su Python 3.9 e 3.13 a ogni push, circa 90 su questi confini (symlink e `..` negli archivi, entità XML, segreti mai sulla riga di comando, gli strumenti consentiti agli agenti). [docs/self-tests.md](../../docs/self-tests.md)
+
+## Adottarlo
+
+1. **In ombra:** lancialo a mano o su pianificazione su una build di release, fuori dalla tua pipeline. Leggi i report e decidi se valgono il costo.
+2. **Smistamento:** tieni le persona che hanno trovato problemi reali, scrivi un brief per le funzioni chiave e trasforma i risultati confermati in issue ([scripts/draft_issues.py](../../scripts/draft_issues.py)).
+3. **Compilare e rieseguire** (Android, sperimentale): un bug da tenere diventa un flusso [Maestro](https://maestro.dev) che si riesegue senza modello ([docs/replay.md](../../docs/replay.md)).
+
+Versioni supportate (Python, livelli API dell'emulatore, iOS, Xcode, Maestro, Playwright, Claude Code) e come aggiornare: [docs/support.md](../../docs/support.md). Per rimuoverlo, cancella il repo e i suoi segreti; report, risultati e flussi compilati restano leggibili senza lo strumento ([costo di uscita](../../docs/support.md#exit-cost)).
 
 ## Cosa fa
 

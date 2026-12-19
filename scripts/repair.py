@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import time
 from pathlib import Path
@@ -87,8 +88,11 @@ def last_json_object(text):
 
 def cost_of(output):
     """Cost fields of a `claude -p --output-format json` result."""
-    usage = output.get("usage") or {}
-    return {"model": ",".join(sorted((output.get("modelUsage") or {}).keys())) or os.environ.get("MODEL"),
+    raw_usage = output.get("usage")
+    usage = raw_usage if isinstance(raw_usage, dict) else {}
+    raw_model_usage = output.get("modelUsage")
+    model_usage = raw_model_usage if isinstance(raw_model_usage, dict) else {}
+    return {"model": ",".join(sorted(str(k) for k in model_usage.keys())) or os.environ.get("MODEL"),
             "price_usd": output.get("total_cost_usd"), "turns": output.get("num_turns"), "duration_ms": output.get("duration_ms"),
             "tokens_in": usage.get("input_tokens"), "tokens_out": usage.get("output_tokens"),
             "tokens_cache_read": usage.get("cache_read_input_tokens"), "tokens_cache_write": usage.get("cache_creation_input_tokens")}
@@ -197,9 +201,17 @@ def repair_trace(trace_path, ecr, env, tools, out, attempts, run, replay_once, f
             continue
         candidate = folder / trace_path.name
         shutil.copy(trace_path, candidate)
-        params = trace_path.with_name(trace_path.name.replace(".trace.json", ".params.json"))
-        if params.exists():
-            shutil.copy(params, folder / params.name)
+        params_name = (trace_path.name[:-len(".trace.json")] + ".params.json"
+                       if trace_path.name.endswith(".trace.json")
+                       else "trace.params.json" if trace_path.name == "trace.json" else None)
+        if params_name:
+            params = trace_path.with_name(params_name)
+            try:
+                st = params.lstat()
+            except OSError:
+                st = None
+            if params != trace_path and st is not None and stat.S_ISREG(st.st_mode):
+                shutil.copy(params, folder / params.name)
         fresh_start()
         code, said = run(["node", "packages/cli/src/main.ts", "repair", str(candidate.resolve()), "--adapter",
                           "packages/adapter-maestro/src/index.ts", "--step", step_id, "--action", json.dumps(action, ensure_ascii=False),

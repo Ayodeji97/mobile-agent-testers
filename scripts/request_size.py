@@ -46,11 +46,16 @@ class Stub(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        raw = self.rfile.read(int(self.headers.get("content-length") or 0))
         try:
-            body = json.loads(raw or b"{}")
+            length = max(0, int(self.headers.get("content-length") or 0))
         except ValueError:
-            body = {}
+            length = 0
+        raw = self.rfile.read(length) if length else b""
+        try:
+            parsed = json.loads(raw or b"{}")
+        except ValueError:
+            parsed = {}
+        body = parsed if isinstance(parsed, dict) else {}
         self.server.requests.append((self.path, body))
         if "count_tokens" in self.path:
             return self.send_json({"input_tokens": 1})
@@ -91,9 +96,12 @@ class Stub(http.server.BaseHTTPRequestHandler):
 
 def agent_settings():
     """(tools, system prompt) exactly as scripts/llm_env.sh gives them to the agents."""
-    script = f'source "{ROOT / "scripts/llm_env.sh"}" >/dev/null || exit 3; printf "%s\\0%s" "$AGENT_TOOLS" "$AGENT_SYSTEM_PROMPT"'
+    script = 'source "$1" >/dev/null || exit 3; printf "%s\\0%s" "$AGENT_TOOLS" "$AGENT_SYSTEM_PROMPT"'
     env = {k: v for k, v in os.environ.items() if not k.startswith(("LLM_", "AGENT_"))}
-    out = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+    out = subprocess.run(
+        ["bash", "-c", script, "_", str(ROOT / "scripts/llm_env.sh")],
+        env=env, capture_output=True, text=True,
+    )
     if out.returncode != 0 or "\0" not in out.stdout:
         raise SystemExit("request_size: scripts/llm_env.sh did not give the agents' tools and system prompt")
     tools, system_prompt = out.stdout.split("\0", 1)
@@ -141,23 +149,39 @@ def size(value):
 
 
 def blocks(content):
-    return [{"type": "text", "text": content}] if isinstance(content, str) else (content or [])
+    if isinstance(content, str):
+        return [{"type": "text", "text": content}]
+    return content if isinstance(content, list) else []
 
 
 def parts(body, system_prompt):
     """[(part, owner, characters)] of one request; owner is "ours" or "claude_code"."""
+    if not isinstance(body, dict):
+        return []
     out = []
     for block in blocks(body.get("system")):
-        text = block.get("text", "")
+        if not isinstance(block, dict):
+            continue
+        raw_text = block.get("text")
+        text = raw_text if isinstance(raw_text, str) else ""
         if system_prompt and text.strip() == system_prompt.strip():
             out.append(("system: SYSTEM_PROMPT.md", "ours", size(text)))
         else:
             out.append(("system: Claude Code's own lines", "claude_code", size(text)))
-    for tool in body.get("tools") or []:
+    tools = body.get("tools")
+    for tool in tools if isinstance(tools, list) else []:
+        if not isinstance(tool, dict):
+            continue
         out.append((f"tool: {tool.get('name', '?')}", "claude_code", size(tool)))
-    for message in body.get("messages") or []:
+    messages = body.get("messages")
+    for message in messages if isinstance(messages, list) else []:
+        if not isinstance(message, dict):
+            continue
         for block in blocks(message.get("content")):
-            text = block.get("text", "") if block.get("type") == "text" else ""
+            if not isinstance(block, dict):
+                continue
+            raw_text = block.get("text") if block.get("type") == "text" else ""
+            text = raw_text if isinstance(raw_text, str) else ""
             if text.strip() == PROMPT:
                 out.append(("message: the opening prompt", "ours", size(text)))
             else:
@@ -166,6 +190,10 @@ def parts(body, system_prompt):
     for name, owner, chars in out:   # one row per part: several reminders become one
         merged[(name, owner)] = merged.get((name, owner), 0) + chars
     return [(name, owner, chars) for (name, owner), chars in merged.items()]
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def run_tokens(path):
@@ -178,10 +206,10 @@ def run_tokens(path):
         data = next((m for m in reversed(data) if isinstance(m, dict) and m.get("type") == "result"), None)
     usage = data.get("usage") if isinstance(data, dict) else None
     turns = data.get("num_turns") if isinstance(data, dict) else None
-    if not isinstance(usage, dict) or not isinstance(turns, int) or turns <= 0:
+    if not isinstance(usage, dict) or not _is_int(turns) or turns <= 0:
         return None
     keys = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
-    if not all(isinstance(usage.get(k, 0), int) for k in keys):
+    if not all(_is_int(usage.get(k, 0)) for k in keys):
         return None
     return turns, sum(usage.get(k, 0) for k in keys)
 
@@ -224,7 +252,7 @@ def main(argv=None):
           f"ours (SYSTEM_PROMPT.md and the opening prompt): ~{tokens(total - own):,}")
 
     result = {"claude_code": version, "model": body.get("model"),
-              "tools": [t.get("name") for t in body.get("tools") or []],
+              "tools": [t.get("name") for t in (body.get("tools") if isinstance(body.get("tools"), list) else []) if isinstance(t, dict)],
               "setup": "claude_code_defaults" if tools is None else "agents",
               "chars_per_token": CHARS_PER_TOKEN,
               "parts": [{"part": n, "owner": o, "chars": c, "tokens_estimate": tokens(c)} for n, o, c in rows],
