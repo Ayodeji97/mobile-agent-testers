@@ -28,7 +28,10 @@ Prints one public line of counts: the logs of a public repo never name a screen.
 """
 import argparse
 import json
+import os
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -58,10 +61,34 @@ def robot_screens(results):
     return screens
 
 
+def _write_text_atomic(path, text):
+    path = Path(path)
+    tmp_name = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_name = f.name
+            f.write(text)
+        os.replace(tmp_name, path)
+        tmp_name = None
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+
+
 def save(results, app_id, out):
     kept = {"app_id": app_id, "made_by": "scripts/android/crawl.py", "screens": robot_screens(results)}
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    Path(out).write_text(json.dumps(kept, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_text_atomic(out, json.dumps(kept, indent=1, ensure_ascii=False) + "\n")
     return kept
 
 
@@ -109,20 +136,43 @@ def compare(kept, now):
     return out
 
 
+def _md_text(value):
+    text = re.sub(r"[\r\n\v\f\x85\u2028\u2029]+", " ", str(value))
+    for ch, rep in (
+        ("\\", "\\\\"),
+        ("<", "&lt;"),
+        (">", "&gt;"),
+        ("*", "\\*"),
+        ("`", "\\`"),
+        ("[", "\\["),
+        ("]", "\\]"),
+    ):
+        text = text.replace(ch, rep)
+    return text
+
+
+def _md_path(value):
+    text = re.sub(r"[\r\n\v\f\x85\u2028\u2029]+", " ", str(value))
+    return " > ".join(_md_text(part) for part in text.split(" > "))
+
+
 def words(changes):
     def control(key):
-        kind, _, value = key.partition(":")
+        raw = str(key)
+        kind, _, value = raw.partition(":")
         if kind == "label":
-            return f'"{value}"'
+            return f'"{_md_text(value)}"'
         if kind == "field" and value.isdigit():
             return f"field {int(value) + 1}"
-        return f"id {value}" if kind == "id" else key
+        return f"id {_md_text(value)}" if kind == "id" else _md_text(raw)
 
     lines = ["# What changed since the kept map", "",
              f"{len(changes['new'])} new screens, {len(changes['changed'])} changed, "
              f"{changes['same']} unchanged, {len(changes['not_reached'])} not reached this time.", ""]
     if changes["new"]:
-        lines += ["## New screens", ""] + [f"- **{s['name']}**: from {s['path']}" for s in changes["new"]] + [""]
+        lines += ["## New screens", ""] + [
+            f"- **{_md_text(s['name'])}**: from {_md_path(s['path'])}" for s in changes["new"]
+        ] + [""]
     if changes["changed"]:
         lines += ["## Changed screens", ""]
         for s in changes["changed"]:
@@ -131,13 +181,15 @@ def words(changes):
                 parts.append("added " + ", ".join(control(k) for k in s["added"]))
             if s["gone"]:
                 parts.append("gone " + ", ".join(control(k) for k in s["gone"]))
-            lines.append(f"- **{s['name']}** (from {s['path']}): {'; '.join(parts)}")
+            lines.append(f"- **{_md_text(s['name'])}** (from {_md_path(s['path'])}): {'; '.join(parts)}")
         lines.append("")
     if changes["not_reached"]:
         lines += ["## Not reached this time", "",
                   "The robot did not get to these screens of the kept map: they may be gone, the way to them "
                   "may have changed, or the robot ran out of budget.", ""]
-        lines += [f"- **{s['name']}**: was reached from {s['path']}" for s in changes["not_reached"]] + [""]
+        lines += [
+            f"- **{_md_text(s['name'])}**: was reached from {_md_path(s['path'])}" for s in changes["not_reached"]
+        ] + [""]
     return "\n".join(lines)
 
 
@@ -179,8 +231,8 @@ def main(argv=None):
         return 0
     changes = compare(kept["screens"], robot_screens(args.results))
     results = Path(args.results)
-    (results / "changes.json").write_text(json.dumps(changes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (results / "changes.md").write_text(words(changes), encoding="utf-8")
+    _write_text_atomic(results / "changes.json", json.dumps(changes, indent=2, ensure_ascii=False) + "\n")
+    _write_text_atomic(results / "changes.md", words(changes))
     print(f"changes: {len(changes['new'])} new screens, {len(changes['changed'])} changed, {changes['same']} unchanged, "
           f"{len(changes['not_reached'])} not reached")
     return 0
