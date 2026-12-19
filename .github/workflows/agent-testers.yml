@@ -57,7 +57,7 @@ on:
         description: "Bug to reproduce instead of exploring: an issue (owner/repo#123 or its URL) or the steps as text. Agents follow it: read it first"
         default: ""
       model:
-        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name. codex or codex:<model>: Codex CLI instead of Claude Code, Android and web, key in the OPENAI_API_KEY secret"
+        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name. codex or codex:<model>: Codex CLI instead of Claude Code, Android and web, key in the OPENAI_API_KEY secret. opencode:<provider>/<model>: OpenCode, Android only, key in the LLM_API_KEY secret"
         default: sonnet
       llm_base_url:
         description: "Optional: any Anthropic-compatible API instead of Claude (OpenRouter, DeepSeek, Kimi, GLM...), key in the LLM_API_KEY secret. Quality depends on how well the model reads screenshots and reasons: docs/cheaper-models.md"
@@ -264,6 +264,18 @@ jobs:
       - name: Codex CLI (model codex:<model>)
         if: startsWith(inputs.model, 'codex')
         run: npm install -g --silent @openai/codex@0.174.0   # pinned: permission profiles are in beta
+      - name: OpenCode (model opencode:<provider>/<model>)
+        if: startsWith(inputs.model, 'opencode')
+        # pinned and checked: the permission rules of scripts/opencode_agent.py use OpenCode 2's format,
+        # and npm's opencode-ai package is still on 1.x
+        env:
+          OPENCODE_VERSION: 2.6.4
+          OPENCODE_SHA256: df2551f1e95cb7f2a2582643303693faf09d0cda16689d5f9f7b1ff380bdd170
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/opencode.tar.gz" "https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION/opencode-linux-x64.tar.gz"
+          echo "$OPENCODE_SHA256  $RUNNER_TEMP/opencode.tar.gz" | sha256sum -c --quiet -
+          mkdir -p "$RUNNER_TEMP/opencode" && tar -xzf "$RUNNER_TEMP/opencode.tar.gz" -C "$RUNNER_TEMP/opencode" opencode
+          echo "$RUNNER_TEMP/opencode" >> "$GITHUB_PATH"
 
       # The emulator resolves DNS through the host (-dns-server 127.0.0.1):
       # dnsmasq answers 0.0.0.0 for blocked hosts, iptables drops their real IPs.

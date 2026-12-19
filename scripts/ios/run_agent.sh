@@ -46,8 +46,8 @@ if [ "${RECORD_VIDEO:-false}" = true ]; then
 fi
 # The agent (another model API if llm_base_url is set)
 source scripts/llm_env.sh || exit 1
-if [ "$AGENT_CLI" = codex ]; then   # Codex CLI runs the Android testers only, for now (#14)
-  echo "::error title=ios testers::model ${MODEL} (Codex CLI) runs the Android testers only for now: use a Claude model for ios"
+if [ "$AGENT_CLI" != claude ]; then   # Codex CLI and OpenCode do not run the iOS testers yet (#14)
+  echo "::error title=ios testers::model ${MODEL} does not run the iOS testers yet: use a Claude model for ios"
   exit 1
 fi
 claude -p "Read $BRIEF and personas.json, then do the mission until the final report. PERSONA=$PERSONA PLATFORM=ios APP_ID=$APP_ID. Device: $DEVICE, text size ${TEXT_SIZE:-large}, theme ${THEME:-light}${A11Y}, language $LOCALE. The simulator is already booted and the tools find it on their own (UDID is set): use the commands of the brief directly. Report anything that does not fit this screen (cut text, off-screen buttons, under the notch or home bar, broken layout)." \

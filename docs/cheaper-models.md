@@ -69,6 +69,32 @@ One difference with Claude Code: Codex's sandbox cannot limit **reads** to the f
 
 For a local run with a ChatGPT sign-in instead of a key, set `CODEX_AUTH_FILE=~/.codex/auth.json`. A copy goes to the throwaway `CODEX_HOME` and is deleted at the end.
 
+## OpenCode instead of Claude Code (Android)
+
+With `-f model=opencode:<provider>/<model>` the Android testers run on [OpenCode](https://opencode.ai) and a model of any provider that takes an API key, for example `opencode:openrouter/<model>`. `opencode models` lists the names. iOS and web do not run OpenCode yet and stop with an error if you pick it.
+
+1. Add the provider's API key as the `LLM_API_KEY` secret: `gh secret set LLM_API_KEY`. [scripts/opencode_agent.py](../scripts/opencode_agent.py) gives it to OpenCode in a file, so it is not in the environment of OpenCode or of its commands. The read tool cannot open that file, and no allowed command can copy it.
+2. Run one persona first and leave `llm_base_url` empty:
+
+```bash
+gh workflow run agent-testers.yml -f model=opencode:<provider>/<a model with image input> \
+  -f android_personas=anna -f ios_personas=none
+```
+
+The workflow installs OpenCode 2.6.4 from its GitHub release and checks its SHA-256. The agent gets the same mission and commands as with Claude Code. OpenCode has no sandbox: like Claude Code, it is limited by permission rules, which [scripts/opencode_agent.py](../scripts/opencode_agent.py) builds from the same allowed-tools list. They start with a deny of everything, and OpenCode uses the last rule that matches:
+
+- **Allowed commands.** `adb shell`, `exec-out`, `logcat` and `devices`, the brief's own scripts and `sleep`. A script is allowed by its full path only. OpenCode checks each part of a command, so pipes, `;`, `&&` and `$(...)` are refused. OpenCode does not check the paths a command names, so:
+  - redirections, `$` and backticks are refused: `>` could write anywhere, and `$NAME` would show the environment to the model. Text with `<`, `>` or `$` cannot be typed with `type.py`;
+  - `ls` and `mkdir` are left out: `screen.py` and the write tool make their own folders;
+  - every other adb command is refused, also after an option like `-s`: `push`, `pull` or `keygen` could copy the key or overwrite a script. The brief needs none of them. Where it pipes `adb logcat` to `tail`, the agent is told to use `adb logcat -t`.
+- **Files.** The read tool opens only the files the brief names and `results/`. The write and edit tools write only under `results/`.
+- **Setup.** OpenCode runs with a private server and a throwaway config holding only this agent. It loads no project config, AGENTS.md, CLAUDE.md, MCP server or plugin, and does not update itself. Its data and cache folders are throwaway too.
+- **Environment.** Commands get no variable named like a key, a token or a secret.
+
+`agent_status.py`, `ecr_trace.py` and `map_stats.py` read the result line `opencode_agent.py` writes, which has the same shape as Claude Code's. OpenCode's own events are kept in `results/agent-events.jsonl`. `--max-turns` stops OpenCode after that many tool calls: its own step limit ends on an assistant message, which Claude models refuse. `map=robot+haiku` skips the Haiku step with OpenCode, and `repair` stays on Claude models.
+
+For a local run with your OpenCode sign-in, leave `LLM_API_KEY` empty: OpenCode keeps its own data folder, where the sign-in lives, and only its config is replaced.
+
 ## 3. Spend less with any model
 
 ### Where the money goes

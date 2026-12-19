@@ -302,7 +302,7 @@ class ModelInput(unittest.TestCase):
 
     def test_ios_refuses_codex_for_now(self):
         text = (ROOT / "scripts/ios/run_agent.sh").read_text(encoding="utf-8")
-        guard = text.index('if [ "$AGENT_CLI" = codex ]; then')
+        guard = text.index('if [ "$AGENT_CLI" != claude ]; then')   # Codex and OpenCode alike
         self.assertLess(guard, text.index("claude -p"))
 
     def test_web_gives_both_clis_the_same_allowed_list(self):
