@@ -196,6 +196,44 @@ class MapDiffTest(unittest.TestCase):
             for s in screens:
                 self.assertEqual(s["signature"], [])
 
+    def test_compare_does_not_match_unnamed_screens_by_missing_title(self):
+        kept = [
+            {"name": None, "path": "a", "signature": ["label:Back", "label:Alpha", "label:Beta", "label:Gamma"]},
+            {"name": "", "path": "empty-a", "signature": []},
+        ]
+        now = [
+            {"name": None, "path": "b", "signature": ["label:Back", "label:One", "label:Two", "label:Three"]},
+            {"name": "", "path": "empty-b", "signature": []},
+        ]
+        changes = map_diff.compare(kept, now)
+        self.assertEqual(changes["same"], 0)
+        self.assertEqual(changes["changed"], [])
+        self.assertEqual(len(changes["new"]), 2)
+        self.assertEqual(len(changes["not_reached"]), 2)
+
+    def test_compare_handles_malformed_screen_entries(self):
+        kept = [
+            None,
+            "bad",
+            {"name": "Settings", "path": "home", "signature": None},
+            {"name": "BrokenSig", "path": "home", "signature": [{"nested": 1}, "label:Save", 123]},
+            {"name": "Help"},
+        ]
+        now = [
+            None,
+            42,
+            {"name": "BrokenSig", "path": "home", "signature": ["label:Save"]},
+            {"name": "MissingSig", "path": "home"},
+        ]
+        changes = map_diff.compare(kept, now)
+        self.assertEqual(changes["same"], 1)
+        self.assertEqual([s["name"] for s in changes["new"]], ["MissingSig"])
+        self.assertEqual([s["name"] for s in changes["not_reached"]], ["Settings", "Help"])
+        # Rendered markdown should also succeed cleanly.
+        rendered = map_diff.words(changes)
+        self.assertIn("MissingSig", rendered)
+        self.assertIn("Settings", rendered)
+
 
 if __name__ == "__main__":
     unittest.main()
